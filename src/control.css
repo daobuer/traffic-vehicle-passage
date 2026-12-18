@@ -1,0 +1,369 @@
+/* 类名：control-panel；目标元素：左侧选车任务栏；功效：使用暖白底、右边框和纵向节奏承载题牌、选择进度及规则。 */
+.control-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 25px 24px 20px;
+  border-right: 1px solid #e7e3d8;
+  background: var(--surface-warm);
+}
+
+/* 类名：control-panel .section-heading；目标元素：左侧步骤标题；功效：与下方题牌卡片留出稳定间距。 */
+.control-panel .section-heading {
+  margin-bottom: 18px;
+}
+
+/* 类名：target-card；目标元素：深蓝题牌数量卡片；功效：突出本轮需要选择的车辆总数，并提供数字符号的高对比背景。 */
+.target-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 132px;
+  padding: 16px 20px;
+  overflow: hidden;
+  border-radius: 21px;
+  color: #fffdf7;
+  background: var(--ink);
+  box-shadow: 0 5px 0 rgba(23, 59, 79, 0.16);
+}
+
+/* 类名：target-card::after；目标元素：题牌右侧装饰圆环；功效：用低对比圆形纹理模拟交通转盘，不干扰数字阅读。 */
+.target-card::after {
+  position: absolute;
+  right: -30px;
+  bottom: -44px;
+  width: 130px;
+  height: 130px;
+  border: 18px solid rgba(255, 253, 247, 0.055);
+  border-radius: 50%;
+  content: '';
+}
+
+/* 类名：target-card-copy；目标元素：题牌左侧文字和数字；功效：置于装饰纹理之上并占满可用宽度。 */
+.target-card-copy {
+  position: relative;
+  z-index: 1;
+}
+
+/* 类名：target-eyebrow；目标元素：“本题可通行”标签；功效：说明中央数字的游戏含义。 */
+.target-eyebrow {
+  display: block;
+  color: #bed0d3;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+
+/* 类名：target-number-line；目标元素：题牌大数字与单位行；功效：让数字和“辆”基线对齐。 */
+.target-number-line {
+  display: flex;
+  align-items: baseline;
+  margin-top: 1px;
+}
+
+/* 类名：target-number；目标元素：左侧题牌数字；功效：使用 58px 快乐圆体强化数感视觉锚点。 */
+.target-number {
+  min-width: 66px;
+  color: var(--yellow);
+  font-family: var(--font-display);
+  font-size: 58px;
+  font-weight: 400;
+  line-height: 1.08;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 类名：target-unit；目标元素：题牌数字后的“辆”；功效：说明计数单位并弱化字号。 */
+.target-unit {
+  margin-left: 5px;
+  color: #f4f0e5;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* 类名：target-caption；目标元素：题牌底部提示；功效：提醒玩家必须连续选择。 */
+.target-caption {
+  display: block;
+  margin-top: 2px;
+  color: #a9c0c5;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+/* 类名：target-illustration；目标元素：题牌右侧小车与星星插画；功效：以静态 SVG 暗示车辆主题并平衡卡片构图。 */
+.target-illustration {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: 82px;
+  height: 70px;
+  margin-left: 8px;
+}
+
+/* 类名：target-illustration 内 svg；目标元素：小汽车插画；功效：让矢量图形完整填入插画区域。 */
+.target-illustration svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 类名：target-number.is-changing；目标元素：新一题的题牌数字；功效：触发短暂弹跳，提示数字已更新。 */
+.target-number.is-changing {
+  animation: number-pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.35);
+}
+
+/* 关键帧：number-pop；目标元素：题牌数字；功效：新数字从轻微放大回到原尺寸，增强回合切换感知。 */
+@keyframes number-pop {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.72) translateY(5px);
+  }
+  70% {
+    transform: scale(1.12) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 类名：selection-card；目标元素：已选车辆数量与清空操作卡片；功效：在红灯阶段提供即时计数和可撤销入口。 */
+.selection-card {
+  margin-top: 14px;
+  padding: 13px 15px 12px;
+  border: 1.5px solid #deddd2;
+  border-radius: 17px;
+  background: var(--surface);
+}
+
+/* 类名：selection-summary；目标元素：已选文字与数字行；功效：左右分置说明和当前数量。 */
+.selection-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+/* 类名：selection-label；目标元素：“已连续选择”文字；功效：强调选择规则并标识计数区域。 */
+.selection-label {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* 类名：selection-count；目标元素：已选数量读数；功效：使用等宽数字避免每秒/每次点击时布局抖动。 */
+.selection-count {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 类名：selection-count strong；目标元素：当前已选数量；功效：突出玩家实际选择值。 */
+.selection-count strong {
+  color: var(--blue);
+  font-weight: 400;
+}
+
+/* 类名：selection-slash；目标元素：已选数与目标数之间的斜线；功效：弱化分数式读数中的分隔符。 */
+.selection-slash {
+  margin: 0 3px;
+  color: #a8b2af;
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+/* 类名：selection-target；目标元素：斜杠后的题牌目标数；功效：让玩家对照已选和应选数量。 */
+.selection-target {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 类名：selection-count-unit；目标元素：选择读数末尾的“辆”；功效：缩小计数单位并与数字基线对齐。 */
+.selection-count-unit {
+  margin-left: 3px;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* 类名：selection-dots；目标元素：目标数量进度圆点容器；功效：以非数字方式辅助儿童理解数量组成。 */
+.selection-dots {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 12px;
+  margin-top: 10px;
+}
+
+/* 类名：selection-dot；目标元素：每一辆应选车辆对应的小圆点；功效：未选择时显示浅灰空心圆，保留目标数量位置。 */
+.selection-dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 7px 5px 0;
+  border: 1.5px solid #c7ceca;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+/* 类名：selection-dot.is-filled；目标元素：已选中的进度圆点；功效：填充蓝色并轻微放大，反馈一次有效选车。 */
+.selection-dot.is-filled {
+  border-color: var(--blue);
+  background: var(--blue);
+  transform: scale(1.12);
+}
+
+/* 类名：selection-dot.is-over；目标元素：超过题牌数量后新增的圆点；功效：使用珊瑚红提示多选部分。 */
+.selection-dot.is-over {
+  border-color: var(--coral);
+  background: var(--coral);
+}
+
+/* 类名：selection-hint；目标元素：选车卡片底部操作提示；功效：根据阶段说明下一辆车或撤销方法。 */
+.selection-hint {
+  min-height: 32px;
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* 类名：clear-button；目标元素：“清空重选”文字按钮；功效：提供低成本重置当前选择的操作，不占用主按钮视觉。 */
+.clear-button {
+  min-height: 28px;
+  margin: 2px 0 0 -7px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--blue-dark);
+  background: transparent;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 类名：clear-button:disabled；目标元素：非红灯或无选择时的清空按钮；功效：降低透明度并禁止操作。 */
+.clear-button:disabled {
+  color: #aab3af;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* 类名：clear-button:hover:not(:disabled)；目标元素：可用的清空按钮；功效：悬停时显示浅蓝底，提升可发现性。 */
+.clear-button:hover:not(:disabled) {
+  background: #eaf2f6;
+}
+
+/* 类名：rules-list；目标元素：三种灯色规则列表；功效：以纵向清单说明各阶段时长和可执行操作。 */
+.rules-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+}
+
+/* 类名：rule-row；目标元素：单条灯色规则；功效：让灯色圆点、规则文案和时长标签水平排列。 */
+.rule-row {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 7px 2px;
+  border-bottom: 1px dashed #e2dfd4;
+}
+
+/* 类名：rule-row:last-child；目标元素：最后一条黄灯规则；功效：去掉列表底部分隔线。 */
+.rule-row:last-child {
+  border-bottom: 0;
+}
+
+/* 类名：rule-light；目标元素：规则前的小型灯色圆点；功效：通过颜色快速关联真实信号灯。 */
+.rule-light {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  margin-right: 11px;
+  border: 2px solid rgba(23, 59, 79, 0.22);
+  border-radius: 50%;
+  box-shadow: inset 0 1px 2px rgba(23, 59, 79, 0.12);
+}
+
+/* 类名：rule-light-red；目标元素：红灯规则圆点；功效：使用珊瑚红对应选车阶段。 */
+.rule-light-red {
+  background: var(--coral);
+}
+
+/* 类名：rule-light-yellow；目标元素：黄灯规则圆点；功效：使用暖黄对应补位阶段。 */
+.rule-light-yellow {
+  background: var(--yellow);
+}
+
+/* 类名：rule-light-green；目标元素：绿灯规则圆点；功效：使用鼠尾草绿对应通行阶段。 */
+.rule-light-green {
+  background: var(--sage);
+}
+
+/* 类名：rule-copy；目标元素：规则名称与补充说明；功效：纵向排列阶段名称和具体操作。 */
+.rule-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 类名：rule-copy strong；目标元素：规则阶段名称；功效：使用 13px 粗体标识红灯/绿灯/黄灯。 */
+.rule-copy strong {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* 类名：rule-copy p；目标元素：规则补充文字；功效：清除段落默认外边距，并用灰字描述当前阶段是否可选车。 */
+.rule-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* 类名：rule-time；目标元素：规则右侧时长胶囊；功效：固定展示 10 秒、随机 1–10 秒和 3 秒。 */
+.rule-time {
+  flex: 0 0 auto;
+  margin-left: 8px;
+  padding: 3px 7px;
+  border: 1px solid #e1ded3;
+  border-radius: 7px;
+  color: var(--muted);
+  background: #fffdf8;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 类名：panel-tip；目标元素：左栏底部儿童提示；功效：用浅色底和小箭头重申“从停止线开始数”。 */
+.panel-tip {
+  display: flex;
+  align-items: flex-start;
+  margin-top: auto;
+  padding-top: 15px;
+  color: #7b8983;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+/* 类名：panel-tip svg；目标元素：提示前的星形图标；功效：把视线引向连续缩短车队的操作说明。 */
+.panel-tip svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 1px 7px 0 0;
+}
+
+/* 类名：panel-tip p；目标元素：底部操作说明正文；功效：清除段落默认外边距并保持舒适行高。 */
+.panel-tip p {
+  margin: 0;
+}

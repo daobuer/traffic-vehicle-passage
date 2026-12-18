@@ -1,0 +1,630 @@
+/* 类名：stage-panel；目标元素：右侧路口观察与通行面板；功效：作为主舞台容器并限制内部内容不撑破双栏网格。 */
+.stage-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 24px 17px;
+  background: var(--surface);
+}
+
+/* 类名：stage-heading；目标元素：右侧步骤标题和阶段胶囊；功效：让标题组占满剩余空间并把灯色状态推到右侧。 */
+.stage-heading {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* 类名：stage-heading-copy；目标元素：右侧标题文字组；功效：占据剩余宽度并允许长文案收缩换行。 */
+.stage-heading-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 类名：phase-pill；目标元素：右上角当前阶段胶囊；功效：用浅色底和动态圆点显示红灯、绿灯或黄灯。 */
+.phase-pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 36px;
+  margin-left: 14px;
+  padding: 7px 12px;
+  border: 1px solid #dbe3d7;
+  border-radius: 12px;
+  color: var(--sage-dark);
+  background: #f0f5ec;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+/* 类名：phase-pill 内 strong；目标元素：阶段名称文字；功效：使用不换行粗体保证状态易读。 */
+.phase-pill strong {
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* 类名：phase-dot；目标元素：阶段胶囊前的小圆点；功效：与当前信号灯保持同色并提供呼吸动画。 */
+.phase-dot {
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--sage);
+  box-shadow: 0 0 0 3px rgba(127, 167, 139, 0.15);
+}
+
+/* 类名：phase-pill[data-phase="red"]；目标元素：红灯阶段胶囊；功效：切换为珊瑚红浅底，明确当前可操作阶段。 */
+.phase-pill[data-phase="red"] {
+  border-color: #efd5cf;
+  color: #b95047;
+  background: #fbece8;
+}
+
+/* 类名：phase-pill[data-phase="red"] .phase-dot；目标元素：红灯阶段圆点；功效：使用珊瑚红并扩散淡红色光环。 */
+.phase-pill[data-phase="red"] .phase-dot {
+  background: var(--coral);
+  box-shadow: 0 0 0 3px rgba(233, 111, 99, 0.16);
+}
+
+/* 类名：phase-pill[data-phase="green"]；目标元素：绿灯阶段胶囊；功效：切换为绿色浅底，提示车辆正在通行。 */
+.phase-pill[data-phase="green"] {
+  border-color: #cfe0cd;
+  color: #477355;
+  background: #eaf4e7;
+}
+
+/* 类名：phase-pill[data-phase="green"] .phase-dot；目标元素：绿灯阶段圆点；功效：使用鲜绿色并显示通行状态。 */
+.phase-pill[data-phase="green"] .phase-dot {
+  background: #5fae7b;
+  box-shadow: 0 0 0 3px rgba(95, 174, 123, 0.17);
+}
+
+/* 类名：phase-pill[data-phase="yellow"]；目标元素：黄灯阶段胶囊；功效：切换为暖黄色浅底，提示正在补位。 */
+.phase-pill[data-phase="yellow"] {
+  border-color: #eadba9;
+  color: #8c6920;
+  background: #fbf2d8;
+}
+
+/* 类名：phase-pill[data-phase="yellow"] .phase-dot；目标元素：黄灯阶段圆点；功效：使用暖黄色并显示等待状态。 */
+.phase-pill[data-phase="yellow"] .phase-dot {
+  background: #dcae36;
+  box-shadow: 0 0 0 3px rgba(220, 174, 54, 0.17);
+}
+
+/* 类名：guide-banner；目标元素：舞台上方浅绿色操作横幅；功效：重申从停止线连续选车的核心规则。 */
+.guide-banner {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  margin: 14px 0 12px;
+  padding: 9px 14px;
+  border: 1px solid #dce6d6;
+  border-radius: 13px;
+  color: #526d5c;
+  background: #eef4e9;
+}
+
+/* 类名：guide-banner svg；目标元素：横幅左侧星形图标；功效：使用深绿色引导视线进入操作说明。 */
+.guide-banner svg {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin-right: 9px;
+}
+
+/* 类名：guide-banner p；目标元素：横幅说明文字；功效：清除默认段落外边距并设置舒适行高。 */
+.guide-banner p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+/* 类名：guide-banner strong；目标元素：说明中的“最靠近停止线”；功效：加粗核心起点规则。 */
+.guide-banner strong {
+  font-weight: 900;
+}
+
+/* 类名：scene；目标元素：天空、题牌、信号灯和车道组成的游戏场景；功效：占满剩余舞台高度并裁切驶出画面的车辆。 */
+.scene {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 454px;
+  overflow: hidden;
+  border: 1.5px solid #d2dfcb;
+  border-radius: 22px;
+  background: #e9efe4;
+  isolation: isolate;
+}
+
+/* 类名：scene::after；目标元素：场景顶部轻微纸张纹理；功效：用细点增加质感而不影响前景元素。 */
+.scene::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(23, 59, 79, 0.055) 0.65px, transparent 0.65px);
+  background-size: 15px 15px;
+  content: '';
+}
+
+/* 类名：cloud；目标元素：天空中的白云 SVG 通用样式；功效：设置云朵绝对定位和轻柔漂移动画。 */
+.cloud {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.82;
+  animation: cloud-drift 13s ease-in-out infinite alternate;
+}
+
+/* 类名：cloud-one；目标元素：左侧大云朵；功效：定位在题牌左上方并设定宽度。 */
+.cloud-one {
+  top: 58px;
+  left: 24%;
+  width: 126px;
+}
+
+/* 类名：cloud-two；目标元素：右侧小云朵；功效：定位在舞台右上角并使用相反方向的漂移节奏。 */
+.cloud-two {
+  top: 106px;
+  right: 7%;
+  width: 104px;
+  animation-duration: 17s;
+  animation-direction: alternate-reverse;
+}
+
+/* 类名：bird；目标元素：天空中的简笔小鸟；功效：以低对比曲线补充远景且不参与交互。 */
+.bird {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.65;
+}
+
+/* 类名：bird-one；目标元素：题牌右侧第一只鸟；功效：定位并设置轻微上下浮动。 */
+.bird-one {
+  top: 164px;
+  left: 48%;
+  width: 34px;
+  animation: bird-float 5s ease-in-out infinite;
+}
+
+/* 类名：bird-two；目标元素：右侧第二只鸟；功效：定位在云朵下方并延迟浮动。 */
+.bird-two {
+  top: 194px;
+  right: 18%;
+  width: 27px;
+  animation: bird-float 6s ease-in-out 800ms infinite;
+}
+
+/* 类名：scene-hills；目标元素：场景底部的绿色山丘与树木；功效：作为道路后方的远景层，缓和道路直线。 */
+.scene-hills {
+  position: absolute;
+  right: 0;
+  bottom: 76px;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: 170px;
+  pointer-events: none;
+}
+
+/* 类名：question-board；目标元素：场景中央的方形题牌；功效：以白底粗墨线和投影展示本轮可通行数量。 */
+.question-board {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  z-index: 8;
+  width: 128px;
+  min-height: 128px;
+  padding: 9px 12px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 9px 11px 8px 10px;
+  background: #fffdf6;
+  box-shadow: 5px 6px 0 rgba(23, 59, 79, 0.13);
+  text-align: center;
+  transform: translateX(-50%) rotate(-1.2deg);
+}
+
+/* 类名：question-board::before；目标元素：题牌顶部的黄色胶带；功效：模拟手工作业纸张粘贴效果。 */
+.question-board::before {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 48px;
+  height: 17px;
+  border-left: 1px dashed rgba(23, 59, 79, 0.08);
+  border-right: 1px dashed rgba(23, 59, 79, 0.08);
+  background: rgba(239, 191, 88, 0.58);
+  content: '';
+  transform: translateX(-50%) rotate(2deg);
+}
+
+/* 类名：question-eyebrow；目标元素：题牌顶部“本次可通行”；功效：用小号粗体说明数字含义。 */
+.question-eyebrow {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* 类名：question-value；目标元素：题牌数字与单位行；功效：水平居中排列大数字和“辆”。 */
+.question-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  margin-top: -1px;
+}
+
+/* 类名：question-value strong；目标元素：中央题牌数字；功效：使用 54px 深蓝圆体形成全场景视觉焦点。 */
+.question-value strong {
+  min-width: 58px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 54px;
+  font-weight: 400;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 类名：question-value span；目标元素：题牌数字后的“辆”；功效：缩小单位并与数字基线对齐。 */
+.question-value span {
+  margin-left: 3px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 类名：question-caption；目标元素：题牌底部状态小字；功效：随阶段提示选择、锁定或下一轮准备。 */
+.question-caption {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* 类名：question-board.is-new-round；目标元素：新回合题牌；功效：播放轻微弹入，提醒玩家数字已更换。 */
+.question-board.is-new-round {
+  animation: board-enter 380ms cubic-bezier(0.2, 0.85, 0.3, 1.25);
+}
+
+/* 类名：scene[data-result="correct"] .question-board；目标元素：答对时的中央题牌；功效：将边框和光晕切换为绿色。 */
+.scene[data-result='correct'] .question-board {
+  border-color: var(--sage-dark);
+  box-shadow: 5px 6px 0 rgba(85, 126, 100, 0.18), 0 0 0 5px rgba(127, 167, 139, 0.15);
+}
+
+/* 类名：scene[data-result="short"] .question-board；目标元素：少选时的中央题牌；功效：使用黄色边框提示数量不足。 */
+.scene[data-result='short'] .question-board {
+  border-color: #b58522;
+  box-shadow: 5px 6px 0 rgba(181, 133, 34, 0.16), 0 0 0 5px rgba(239, 191, 88, 0.18);
+}
+
+/* 类名：scene[data-result="extra"] .question-board；目标元素：多选时的中央题牌；功效：使用红色边框警示多选车辆。 */
+.scene[data-result='extra'] .question-board {
+  border-color: var(--coral-dark);
+  box-shadow: 5px 6px 0 rgba(201, 87, 78, 0.16), 0 0 0 5px rgba(233, 111, 99, 0.16);
+}
+
+/* 类名：signal-unit；目标元素：左侧信号灯与 LED 倒计时组合；功效：固定在停止线附近并让灯和数字临近展示。 */
+.signal-unit {
+  position: absolute;
+  top: 84px;
+  left: 1.5%;
+  z-index: 7;
+  width: 132px;
+  pointer-events: none;
+}
+
+/* 类名：traffic-light-svg；目标元素：横向三灯及灯杆 SVG；功效：完整显示矢量信号灯并允许灯体光晕滤镜。 */
+.traffic-light-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* 类名：signal-lamp；目标元素：红、黄、绿三个 SVG 灯泡；功效：统一未点亮时的灰色和颜色过渡。 */
+.signal-lamp {
+  transition: fill 180ms ease, filter 180ms ease;
+}
+
+/* 类名：signal-lamp.is-active[data-light="red"]；目标元素：当前红灯；功效：点亮珊瑚红并向外扩散红色光晕。 */
+.signal-lamp.is-active[data-light='red'] {
+  fill: #f06d61;
+  filter: drop-shadow(0 0 6px rgba(240, 109, 97, 0.85));
+}
+
+/* 类名：signal-lamp.is-active[data-light="yellow"]；目标元素：当前黄灯；功效：点亮暖黄色并向外扩散黄色光晕。 */
+.signal-lamp.is-active[data-light='yellow'] {
+  fill: #f2c54f;
+  filter: drop-shadow(0 0 6px rgba(242, 197, 79, 0.9));
+}
+
+/* 类名：signal-lamp.is-active[data-light="green"]；目标元素：当前绿灯；功效：点亮翠绿色并向外扩散绿色光晕。 */
+.signal-lamp.is-active[data-light='green'] {
+  fill: #62b77f;
+  filter: drop-shadow(0 0 6px rgba(98, 183, 127, 0.85));
+}
+
+/* 类名：led-counter；目标元素：信号灯头右侧的 LED 倒计时盒；功效：以深色屏幕和同色数字显示当前阶段剩余秒数。 */
+.led-counter {
+  position: absolute;
+  top: 6px;
+  left: 103px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  min-width: 54px;
+  height: 42px;
+  padding: 5px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 9px;
+  color: var(--coral);
+  background: #102d38;
+  box-shadow: 0 3px 0 rgba(23, 59, 79, 0.15), inset 0 0 8px rgba(0, 0, 0, 0.3);
+}
+
+/* 类名：led-number；目标元素：LED 剩余秒数；功效：使用等宽数字与文字阴影模拟七段数码管。 */
+.led-number {
+  font-family: 'Courier New', monospace;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 6px currentColor;
+}
+
+/* 类名：led-unit；目标元素：LED 数字后的秒单位；功效：缩小并降低亮度，避免干扰两位数字。 */
+.led-unit {
+  margin-left: 2px;
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+/* 类名：led-counter[data-color="yellow"]；目标元素：黄灯阶段 LED 盒；功效：让倒计时数字变为同色暖黄。 */
+.led-counter[data-color='yellow'] {
+  color: #f2c54f;
+}
+
+/* 类名：led-counter[data-color="green"]；目标元素：绿灯阶段 LED 盒；功效：让倒计时数字变为同色绿色。 */
+.led-counter[data-color='green'] {
+  color: #69d394;
+}
+
+/* 类名：led-number.is-counting；目标元素：每秒变化的 LED 数字；功效：触发短促闪烁，强化倒计时节奏感。 */
+.led-number.is-counting {
+  animation: led-tick 260ms ease-out;
+}
+
+/* 类名：scene-rate；目标元素：场景右上角“每秒通过 1 辆”提示；功效：用白色小胶囊说明放行速度。 */
+.scene-rate {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid rgba(23, 59, 79, 0.1);
+  border-radius: 10px;
+  color: #59716b;
+  background: rgba(255, 253, 247, 0.86);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 类名：scene-rate-dot；目标元素：放行速率提示前的小圆点；功效：使用绿色表示顺畅通行。 */
+.scene-rate-dot {
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--sage);
+}
+
+/* 类名：feedback-toast；目标元素：场景底部结果反馈条；功效：默认隐藏，判定后展示正确、拥堵或闯红灯文案。 */
+.feedback-toast {
+  position: absolute;
+  bottom: 188px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  width: -webkit-max-content;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 9px 14px 9px 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 15px;
+  background: var(--surface);
+  box-shadow: 0 6px 0 rgba(23, 59, 79, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transform: translate(-50%, 8px) scale(0.97);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 180ms;
+}
+
+/* 类名：feedback-toast.is-visible；目标元素：正在展示的反馈条；功效：淡入并上浮到可见位置。 */
+.feedback-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* 类名：feedback-icon；目标元素：反馈条左侧圆形图标底；功效：根据结果颜色显示对勾、感叹号或停止手势。 */
+.feedback-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 10px;
+  border-radius: 50%;
+  color: var(--sage-dark);
+  background: #e6f1e3;
+}
+
+/* 类名：feedback-icon 内 svg；目标元素：反馈矢量图标；功效：统一图标尺寸。 */
+.feedback-icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+/* 类名：feedback-copy；目标元素：反馈标题和正文容器；功效：限制文字区域并允许窄屏换行。 */
+.feedback-copy {
+  min-width: 0;
+}
+
+/* 类名：feedback-copy strong；目标元素：反馈主标题；功效：使用 14px 粗体直接说明判定结果。 */
+.feedback-copy strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+/* 类名：feedback-copy p；目标元素：反馈补充说明；功效：清除段落外边距并用较小字号解释原因。 */
+.feedback-copy p {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+/* 类名：feedback-toast.is-short .feedback-icon；目标元素：少选反馈图标；功效：切换为黄色警示底。 */
+.feedback-toast.is-short .feedback-icon {
+  color: #8b6418;
+  background: #f8e7b4;
+}
+
+/* 类名：feedback-toast.is-extra .feedback-icon；目标元素：多选反馈图标；功效：切换为红色警示底。 */
+.feedback-toast.is-extra .feedback-icon {
+  color: var(--coral-dark);
+  background: #f9e1dc;
+}
+
+/* 类名：stage-footer；目标元素：舞台底部教练提示和数量范围；功效：在场景外提供持续操作指导。 */
+.stage-footer {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  margin-top: 12px;
+}
+
+/* 类名：coach-mark；目标元素：教练提示左侧圆形口哨图标；功效：使用浅绿圆底呼应观察与提示。 */
+.coach-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 11px;
+  border-radius: 50%;
+  color: var(--sage-dark);
+  background: #edf3e8;
+}
+
+/* 类名：coach-mark svg；目标元素：口哨矢量图标；功效：固定图标尺寸。 */
+.coach-mark svg {
+  width: 25px;
+  height: 25px;
+}
+
+/* 类名：coach-copy；目标元素：教练标题和正文；功效：占据剩余空间并保持文字左对齐。 */
+.coach-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 类名：coach-copy strong；目标元素：教练提示标题；功效：以 13px 粗体显示当前阶段建议。 */
+.coach-copy strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+/* 类名：coach-copy p；目标元素：教练提示正文；功效：以 11.5px 灰字补充具体数数或撤销操作。 */
+.coach-copy p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+/* 类名：rate-badge；目标元素：右下角数量范围胶囊；功效：说明本题库范围为 1–6，并作为次要信息弱化。 */
+.rate-badge {
+  flex: 0 0 auto;
+  margin-left: 14px;
+  padding: 7px 10px;
+  border: 1px solid #deded3;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+/* 类名：rate-badge strong；目标元素：数量范围数字；功效：使用深蓝粗体突出 1–6。 */
+.rate-badge strong {
+  color: var(--ink-soft);
+  font-weight: 900;
+}
+
+/* 关键帧：cloud-drift；目标元素：白云；功效：水平缓慢移动 8px，模拟微风吹过。 */
+@keyframes cloud-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(9px);
+  }
+}
+
+/* 关键帧：bird-float；目标元素：小鸟；功效：轻微上下浮动，避免大幅动画分散数车注意力。 */
+@keyframes bird-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* 关键帧：board-enter；目标元素：新回合题牌；功效：从轻微旋转和缩小状态弹入。 */
+@keyframes board-enter {
+  0% {
+    opacity: 0.45;
+    transform: translateX(-50%) rotate(-4deg) scale(0.86);
+  }
+  70% {
+    transform: translateX(-50%) rotate(0.5deg) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) rotate(-1.2deg) scale(1);
+  }
+}
+
+/* 关键帧：led-tick；目标元素：倒计时数字；功效：数字短暂变暗后恢复，形成每秒节拍。 */
+@keyframes led-tick {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}

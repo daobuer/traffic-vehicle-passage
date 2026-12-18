@@ -1,0 +1,610 @@
+/* 媒体查询：max-width 1180px；目标元素：小桌面和横屏平板；功效：压缩双栏宽度与顶部成绩区间距，避免标题拥挤。 */
+@media (max-width: 1180px) {
+  /* 类名：app-shell；目标元素：应用外壳；功效：减小页面左右留白，把空间让给游戏场景。 */
+  .app-shell {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  /* 类名：game-board；目标元素：游戏主卡片；功效：将左侧任务栏收窄到 320px。 */
+  .game-board {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+
+  /* 类名：control-panel；目标元素：左侧任务栏；功效：同步减小内边距。 */
+  .control-panel {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  /* 类名：stage-panel；目标元素：右侧舞台；功效：减小内边距并扩大路口实际宽度。 */
+  .stage-panel {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  /* 类名：scoreboard；目标元素：顶部成绩板；功效：减少横向内边距。 */
+  .scoreboard {
+    padding-right: 11px;
+    padding-left: 11px;
+  }
+
+  /* 类名：score-divider-wide、score-item-wide；目标元素：累计通行成绩；功效：在中等宽度隐藏非核心的第三项，给品牌和按钮留空间。 */
+  .score-divider-wide,
+  .score-item-wide {
+    display: none;
+  }
+}
+
+/* 媒体查询：max-width 1080px；目标元素：竖屏平板和窄窗口；功效：改为舞台在上、操作面板在下的单栏结构。 */
+@media (max-width: 1080px) {
+  /* 类名：game-board；目标元素：主游戏卡片；功效：切换为单列并允许两个区域自然排列。 */
+  .game-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 类名：stage-panel；目标元素：路口舞台；功效：置于第一优先级，进入页面即可看题牌和信号灯。 */
+  .stage-panel {
+    order: 1;
+    padding: 20px 22px 16px;
+  }
+
+  /* 类名：control-panel；目标元素：选车任务栏；功效：移到舞台下方并改为两列网格，缩短页面长度。 */
+  .control-panel {
+    order: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-column-gap: 18px;
+    padding: 20px 22px 16px;
+    border-top: 1px solid #e7e3d8;
+    border-right: 0;
+  }
+
+  /* 类名：control-panel .section-heading；目标元素：任务栏标题；功效：横跨两列并缩小与卡片的间距。 */
+  .control-panel .section-heading {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+  }
+
+  /* 类名：target-card；目标元素：题牌数量卡片；功效：放在左列并保持 126px 最小高度。 */
+  .target-card {
+    grid-column: 1;
+    min-height: 126px;
+  }
+
+  /* 类名：selection-card；目标元素：选择进度卡片；功效：放在右列、取消顶部外边距，与题牌卡片等高。 */
+  .selection-card {
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  /* 类名：rules-list；目标元素：三条规则列表；功效：横跨两列并改为水平排列。 */
+  .rules-list {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    margin-top: 12px;
+  }
+
+  /* 类名：rule-row；目标元素：单条规则；功效：三等分横向空间，改用右侧虚线分隔。 */
+  .rule-row {
+    flex: 1;
+    min-width: 0;
+    min-height: auto;
+    padding: 7px 12px;
+    border-right: 1px dashed #e2dfd4;
+    border-bottom: 0;
+  }
+
+  /* 类名：rule-row:first-child；目标元素：第一条红灯规则；功效：去掉左侧内边距，与卡片边缘对齐。 */
+  .rule-row:first-child {
+    padding-left: 0;
+  }
+
+  /* 类名：rule-row:last-child；目标元素：最后一条黄灯规则；功效：移除右侧分隔线和右侧内边距。 */
+  .rule-row:last-child {
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  /* 类名：panel-tip；目标元素：底部操作提示；功效：横跨两列并减少顶部留白。 */
+  .panel-tip {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+  }
+
+  /* 类名：scene；目标元素：路口场景；功效：在较宽单栏中增加一点高度，让车辆和天空更舒展。 */
+  .scene {
+    min-height: 474px;
+  }
+}
+
+/* 媒体查询：max-width 720px；目标元素：手机竖屏；功效：压缩顶部、场景和卡片尺寸，并将下方控制区恢复为单列。 */
+@media (max-width: 720px) {
+  /* 类名：app-shell；目标元素：应用外壳；功效：使用更小页边距提升手机屏占比。 */
+  .app-shell {
+    padding: 10px 10px 8px;
+  }
+
+  /* 类名：topbar；目标元素：顶部栏；功效：允许品牌和工具按钮在空间不足时换行。 */
+  .topbar {
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  /* 类名：brand-mark；目标元素：品牌图标；功效：缩小到 42px。 */
+  .brand-mark {
+    width: 42px;
+    height: 42px;
+    margin-right: 9px;
+    border-radius: 13px;
+  }
+
+  /* 类名：brand-title；目标元素：品牌主标题；功效：缩小到 25px。 */
+  .brand-title {
+    font-size: 25px;
+  }
+
+  /* 类名：brand-eyebrow；目标元素：品牌英文标签；功效：在窄屏隐藏，减少顶部噪声。 */
+  .brand-eyebrow {
+    display: none;
+  }
+
+  /* 类名：scoreboard；目标元素：成绩板；功效：高度与按钮一致并减少内边距。 */
+  .scoreboard {
+    min-height: 42px;
+    margin-right: 6px;
+    padding: 4px 9px;
+    border-radius: 12px;
+  }
+
+  /* 类名：score-item；目标元素：单个成绩；功效：缩小最小宽度。 */
+  .score-item {
+    min-width: 34px;
+  }
+
+  /* 类名：score-value；目标元素：成绩数字；功效：缩小到 19px。 */
+  .score-value {
+    font-size: 19px;
+  }
+
+  /* 类名：score-divider；目标元素：成绩分隔线；功效：缩短高度并减少左右边距。 */
+  .score-divider {
+    height: 21px;
+    margin: 0 7px;
+  }
+
+  /* 类名：icon-button、restart-button；目标元素：顶部工具按钮；功效：统一为 42px 高并缩小圆角。 */
+  .icon-button,
+  .restart-button {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-radius: 12px;
+  }
+
+  /* 类名：icon-button；目标元素：声音按钮；功效：减小右外边距。 */
+  .icon-button {
+    margin-right: 6px;
+  }
+
+  /* 类名：restart-button；目标元素：重开按钮；功效：只保留图标以节省空间。 */
+  .restart-button {
+    justify-content: center;
+  }
+
+  /* 类名：restart-button span；目标元素：重开按钮文字；功效：在手机端隐藏文字，仅保留循环箭头及无障碍名称。 */
+  .restart-button span {
+    display: none;
+  }
+
+  /* 类名：restart-button svg；目标元素：重开图标；功效：移除外边距并保持居中。 */
+  .restart-button svg {
+    width: 20px;
+    height: 20px;
+    margin-right: 0;
+  }
+
+  /* 类名：game-board；目标元素：主卡片；功效：使用 20px 外圆角适配手机。 */
+  .game-board {
+    border-radius: 20px;
+  }
+
+  /* 类名：stage-panel；目标元素：舞台区域；功效：缩小手机端内边距。 */
+  .stage-panel {
+    padding: 15px 12px 12px;
+  }
+
+  /* 类名：step-badge；目标元素：02 步骤徽章；功效：缩小到 38px 并减少右间距。 */
+  .step-badge {
+    width: 38px;
+    height: 38px;
+    margin-right: 10px;
+    border-radius: 12px 12px 12px 5px;
+    font-size: 18px;
+  }
+
+  /* 类名：section-title；目标元素：栏目标题；功效：缩小到 17px，给阶段胶囊留空间。 */
+  .section-title {
+    font-size: 17px;
+  }
+
+  /* 类名：section-subtitle；目标元素：栏目说明；功效：字号调整为 11.5px。 */
+  .section-subtitle {
+    font-size: 11.5px;
+  }
+
+  /* 类名：phase-pill；目标元素：阶段胶囊；功效：缩小内边距和左边距。 */
+  .phase-pill {
+    min-height: 32px;
+    margin-left: 8px;
+    padding: 6px 8px;
+    border-radius: 10px;
+  }
+
+  /* 类名：phase-pill strong；目标元素：阶段名称；功效：字号缩小到 11px。 */
+  .phase-pill strong {
+    font-size: 11px;
+  }
+
+  /* 类名：phase-dot；目标元素：阶段圆点；功效：缩小到 7px 并减少右间距。 */
+  .phase-dot {
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+  }
+
+  /* 类名：guide-banner；目标元素：规则横幅；功效：缩小上下外边距和内边距。 */
+  .guide-banner {
+    min-height: 38px;
+    margin: 10px 0;
+    padding: 7px 10px;
+  }
+
+  /* 类名：guide-banner p；目标元素：规则文字；功效：字号调整为 11.5px。 */
+  .guide-banner p {
+    font-size: 11.5px;
+  }
+
+  /* 类名：scene；目标元素：游戏路口；功效：降低最小高度并使用较小圆角。 */
+  .scene {
+    min-height: 430px;
+    border-radius: 17px;
+  }
+
+  /* 类名：question-board；目标元素：中央题牌；功效：缩小到 110px 并减少内边距。 */
+  .question-board {
+    top: 18px;
+    left: 55%;
+    width: 110px;
+    min-height: 112px;
+    padding: 8px 9px;
+    border-width: 2.5px;
+  }
+
+  /* 类名：question-value strong；目标元素：题牌数字；功效：缩小到 46px。 */
+  .question-value strong {
+    min-width: 48px;
+    font-size: 46px;
+  }
+
+  /* 类名：question-eyebrow；目标元素：题牌标签；功效：字号缩小到 9.5px。 */
+  .question-eyebrow {
+    font-size: 9.5px;
+  }
+
+  /* 类名：question-caption；目标元素：题牌状态；功效：字号缩小到 8.5px。 */
+  .question-caption {
+    font-size: 8.5px;
+  }
+
+  /* 类名：signal-unit；目标元素：信号灯组合；功效：上移并缩小宽度，避免与题牌争抢空间。 */
+  .signal-unit {
+    top: 96px;
+    left: 2%;
+    width: 105px;
+  }
+
+  /* 类名：led-counter；目标元素：LED 倒计时盒；功效：缩小到 46×35px 并贴近灯头。 */
+  .led-counter {
+    top: 5px;
+    left: 82px;
+    min-width: 46px;
+    height: 35px;
+    padding: 4px;
+    border-width: 2.5px;
+    border-radius: 7px;
+  }
+
+  /* 类名：led-number；目标元素：LED 数字；功效：缩小到 21px。 */
+  .led-number {
+    font-size: 21px;
+  }
+
+  /* 类名：led-unit；目标元素：LED 秒单位；功效：字号缩小到 8px。 */
+  .led-unit {
+    font-size: 8px;
+  }
+
+  /* 类名：cloud-one；目标元素：左侧云朵；功效：向右移动，避开信号灯和题牌。 */
+  .cloud-one {
+    top: 70px;
+    left: 28%;
+    width: 90px;
+  }
+
+  /* 类名：cloud-two；目标元素：右侧云朵；功效：缩小并降低透明度。 */
+  .cloud-two {
+    top: 130px;
+    right: 5%;
+    width: 78px;
+    opacity: 0.65;
+  }
+
+  /* 类名：bird-one；目标元素：第一只鸟；功效：隐藏以减少小屏天空元素。 */
+  .bird-one {
+    display: none;
+  }
+
+  /* 类名：bird-two；目标元素：第二只鸟；功效：调整到题牌右下方。 */
+  .bird-two {
+    top: 178px;
+    right: 12%;
+    width: 23px;
+  }
+
+  /* 类名：scene-rate；目标元素：每秒一辆提示；功效：在手机端隐藏，把顶部空间留给题牌。 */
+  .scene-rate {
+    display: none;
+  }
+
+  /* 类名：scene-hills；目标元素：山丘背景；功效：降低高度，使远景与道路衔接。 */
+  .scene-hills {
+    bottom: 68px;
+    height: 140px;
+  }
+
+  /* 类名：road-area；目标元素：道路定位区；功效：高度缩小到 166px。 */
+  .road-area {
+    height: 166px;
+  }
+
+  /* 类名：road-surface；目标元素：路面；功效：高度缩小到 88px。 */
+  .road-surface {
+    bottom: 20px;
+    height: 88px;
+  }
+
+  /* 类名：road-surface::after；目标元素：路面虚线；功效：调整虚线位置并缩短线段。 */
+  .road-surface::after {
+    top: 42px;
+    background-image: repeating-linear-gradient(90deg, rgba(255, 253, 247, 0.68) 0, rgba(255, 253, 247, 0.68) 24px, transparent 24px, transparent 46px);
+  }
+
+  /* 类名：road-baseline；目标元素：轮胎基线；功效：左侧从 20% 开始并靠近轮胎位置。 */
+  .road-baseline {
+    bottom: 37px;
+    left: 20%;
+  }
+
+  /* 类名：stop-line；目标元素：停止线；功效：左移到 12%，高度缩小到 94px，底部与轮胎对齐。 */
+  .stop-line {
+    bottom: 33px;
+    left: 12%;
+    height: 94px;
+  }
+
+  /* 类名：stop-line-label；目标元素：停止线标签；功效：字号缩小到 8.5px。 */
+  .stop-line-label {
+    top: -22px;
+    font-size: 8.5px;
+  }
+
+  /* 类名：vehicle；目标元素：车辆按钮；功效：底部移动到 30px，与缩小后的路面匹配。 */
+  .vehicle {
+    bottom: 30px;
+  }
+
+  /* 类名：vehicle-order；目标元素：车辆序号；功效：缩小到 18×18px 和 9px 字号，减少遮挡。 */
+  .vehicle-order {
+    top: -8px;
+    width: 18px;
+    height: 18px;
+    border-width: 1.5px;
+    font-size: 9px;
+  }
+
+  /* 类名：vehicle-inner::after；目标元素：车辆光晕；功效：缩小描边宽度和圆角，适配小尺寸 SVG。 */
+  .vehicle-inner::after {
+    border-width: 2px;
+    border-radius: 13px;
+  }
+
+  /* 类名：feedback-toast；目标元素：结果反馈条；功效：上移并限制最大宽度，避免盖住车辆。 */
+  .feedback-toast {
+    bottom: 168px;
+    max-width: calc(100% - 20px);
+    padding: 7px 10px 7px 8px;
+    border-width: 2px;
+    border-radius: 13px;
+  }
+
+  /* 类名：feedback-icon；目标元素：反馈图标底；功效：缩小到 31×31px 并减少右间距。 */
+  .feedback-icon {
+    width: 31px;
+    height: 31px;
+    margin-right: 8px;
+  }
+
+  /* 类名：feedback-icon svg；目标元素：反馈图标；功效：缩小到 21px。 */
+  .feedback-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  /* 类名：feedback-copy strong；目标元素：反馈标题；功效：字号缩小到 12.5px。 */
+  .feedback-copy strong {
+    font-size: 12.5px;
+  }
+
+  /* 类名：feedback-copy p；目标元素：反馈说明；功效：字号缩小到 10px。 */
+  .feedback-copy p {
+    font-size: 10px;
+  }
+
+  /* 类名：stage-footer；目标元素：底部教练栏；功效：缩小上边距。 */
+  .stage-footer {
+    min-height: 46px;
+    margin-top: 9px;
+  }
+
+  /* 类名：coach-mark；目标元素：教练图标；功效：缩小到 35px 并减少右间距。 */
+  .coach-mark {
+    width: 35px;
+    height: 35px;
+    margin-right: 9px;
+  }
+
+  /* 类名：coach-copy strong；目标元素：教练标题；功效：字号缩小到 12px。 */
+  .coach-copy strong {
+    font-size: 12px;
+  }
+
+  /* 类名：coach-copy p；目标元素：教练正文；功效：字号缩小到 10.5px。 */
+  .coach-copy p {
+    font-size: 10.5px;
+  }
+
+  /* 类名：rate-badge；目标元素：数量范围胶囊；功效：在手机端隐藏，避免挤压教练文案。 */
+  .rate-badge {
+    display: none;
+  }
+
+  /* 类名：control-panel；目标元素：下方控制区；功效：恢复单列布局并缩小内边距。 */
+  .control-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 16px 13px;
+  }
+
+  /* 类名：target-card；目标元素：题牌卡片；功效：取消网格列设置并恢复高度。 */
+  .target-card {
+    min-height: 120px;
+  }
+
+  /* 类名：selection-card；目标元素：选择进度卡片；功效：恢复顶部外边距。 */
+  .selection-card {
+    margin-top: 14px;
+  }
+
+  /* 类名：rules-list；目标元素：规则列表；功效：恢复纵向排列。 */
+  .rules-list {
+    flex-direction: column;
+    margin-top: 12px;
+  }
+
+  /* 类名：rule-row；目标元素：单条规则；功效：恢复底部分隔线并移除右侧分隔线。 */
+  .rule-row,
+  .rule-row:first-child,
+  .rule-row:last-child {
+    min-height: 45px;
+    padding: 6px 2px;
+    border-right: 0;
+    border-bottom: 1px dashed #e2dfd4;
+  }
+
+  /* 类名：rule-row:last-child；目标元素：最后一条规则；功效：去掉底部边框。 */
+  .rule-row:last-child {
+    border-bottom: 0;
+  }
+
+  /* 类名：page-footer；目标元素：页脚；功效：改为纵向排列并缩小字号。 */
+  .page-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 8px;
+    font-size: 10px;
+  }
+
+  /* 类名：footer-keyboard；目标元素：键盘提示；功效：在手机端左对齐并隐藏，因为触屏没有键盘操作需求。 */
+  .footer-keyboard {
+    display: none;
+  }
+}
+
+/* 媒体查询：max-width 390px；目标元素：窄屏手机；功效：进一步压缩品牌与成绩板，防止顶部横向溢出。 */
+@media (max-width: 390px) {
+  /* 类名：brand-title；目标元素：主标题；功效：缩小到 22px。 */
+  .brand-title {
+    font-size: 22px;
+    letter-spacing: 0;
+  }
+
+  /* 类名：brand-mark；目标元素：品牌图标；功效：缩小到 38px。 */
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* 类名：brand-mark svg；目标元素：品牌红绿灯；功效：同步缩小矢量图形。 */
+  .brand-mark svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* 类名：scoreboard；目标元素：成绩板；功效：隐藏答对项，只保留轮次，保证顶部工具不溢出。 */
+  .scoreboard {
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+
+  /* 类名：score-item:nth-child(3)、score-divider:first-of-type；目标元素：答对成绩及其分隔线；功效：在极窄屏隐藏次要成绩，保留轮次读数。 */
+  .score-item:nth-child(3),
+  .score-divider:first-of-type {
+    display: none;
+  }
+
+  /* 类名：phase-pill；目标元素：阶段胶囊；功效：进一步缩短水平内边距。 */
+  .phase-pill {
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+
+  /* 类名：stage-heading-copy .section-subtitle；目标元素：右侧阶段说明；功效：隐藏长说明，只保留主标题和阶段状态。 */
+  .stage-heading-copy .section-subtitle {
+    display: none;
+  }
+
+  /* 类名：question-board；目标元素：中央题牌；功效：保持在 55% 位置，避免超窄屏与信号灯头相互覆盖。 */
+  .question-board {
+    left: 55%;
+  }
+
+  /* 类名：signal-unit；目标元素：信号灯组合；功效：宽度缩小到 96px。 */
+  .signal-unit {
+    width: 96px;
+  }
+
+  /* 类名：led-counter；目标元素：LED 倒计时盒；功效：超窄屏移到灯头下方，既邻近信号灯又避开中央题牌。 */
+  .led-counter {
+    top: 66px;
+    left: 74px;
+  }
+}
+
+/* 媒体查询：prefers-reduced-motion reduce；目标元素：系统开启减弱动态效果的用户；功效：关闭云朵、车辆和光晕的循环动画，仅保留必要状态变化。 */
+@media (prefers-reduced-motion: reduce) {
+  /* 类名：app-shell、cloud、bird、vehicle-svg；目标元素：装饰性动画元素；功效：取消非必要循环和入场动画。 */
+  .app-shell,
+  .cloud,
+  .bird,
+  .vehicle:not(.is-selected):not(.is-leaving) .vehicle-svg {
+    animation: none;
+  }
+
+  /* 类名：vehicle、vehicle-inner、feedback-toast；目标元素：状态过渡元素；功效：把过渡时间压到接近即时，减少前庭负担。 */
+  .vehicle,
+  .vehicle-inner,
+  .feedback-toast {
+    transition-duration: 1ms;
+  }
+}

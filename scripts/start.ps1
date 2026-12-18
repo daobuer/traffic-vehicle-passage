@@ -1,11 +1,10 @@
 $ErrorActionPreference = "Stop"
 
+# 读取静态预览端口并进入项目目录。
 $workspace = if ($env:COZE_WORKSPACE_PATH) { $env:COZE_WORKSPACE_PATH } else { (Get-Location).Path }
-$defaultPort = 5000
-$port = if ($env:DEPLOY_RUN_PORT) { $env:DEPLOY_RUN_PORT } elseif ($env:PORT) { $env:PORT } else { $defaultPort }
+$port = if ($env:DEPLOY_RUN_PORT) { $env:DEPLOY_RUN_PORT } else { "5000" }
 Set-Location $workspace
 
-Write-Host "Starting express production server on port $port..."
-$env:PORT = "$port"
-& node dist-server/server.js
+# 使用 Vite Preview 托管 dist，不包含 Express 或其他业务服务端。
+& pnpm vite preview --host 0.0.0.0 --port $port
 exit $LASTEXITCODE

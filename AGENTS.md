@@ -1,46 +1,68 @@
 # 项目上下文
 
+## 项目概览
+
+- 名称：`traffic-vehicle-passage`（界面名“车流小指挥”）。
+- 类型：Vite 8 + Vanilla TypeScript 纯静态数感训练游戏。
+- 数据：仅保存在当前页面内存中，不连接数据库，不依赖业务服务端或外部运行时接口。
+- 兼容：源码目标 ES2019，构建目标包含 Safari 12 / iOS 12。
+
 ## 技术栈
 
-- **核心**: Vite 7, TypeScript, Express
-- **UI**: Tailwind CSS
+- Vite 8、TypeScript 5、原生 DOM 与 SVG。
+- Tailwind CSS 3 保留为基础样式能力，主要界面由 `src/` 下的模块化 CSS 实现。
+- Web Audio 合成不同车型的行驶音效；预生成 MP3 播放“发生拥堵”“禁止闯红灯”童声提示。
 
 ## 目录结构
 
+```text
+├── public/audio/        # 本地静态语音提示
+├── scripts/             # 沙箱构建、Vite 启动与静态预览脚本
+├── src/
+│   ├── audio.ts         # 音频解锁、车型音效、正确提示与语音降级
+│   ├── game-types.ts    # 游戏阶段、车辆和 DOM 类型
+│   ├── game.ts          # 信号灯、选车、车队布局、通行与判定
+│   ├── index.ts         # 应用入口
+│   ├── main.ts          # 静态页面结构与 SVG 图标
+│   ├── vehicles.ts      # 9 类车辆的随机配色和 SVG
+│   ├── index.css        # 设计变量、基础样式与通用组件
+│   ├── control.css      # 左侧任务面板
+│   ├── scene.css        # 路口场景、题牌、信号灯和反馈
+│   ├── road.css         # 道路、车辆与光晕动效
+│   └── responsive.css   # 平板和手机适配
+├── index.html           # HTML 入口
+└── vite.config.ts       # Vite 构建、开发和静态预览配置
 ```
-├── scripts/            # 构建与启动脚本
-│   ├── build.sh        # 构建脚本
-│   ├── dev.sh          # 开发环境启动脚本
-│   ├── prepare.sh      # 预处理脚本
-│   └── start.sh        # 生产环境启动脚本
-├── server/             # 服务端逻辑
-│   ├── routes/         # API 路由
-│   ├── server.ts       # Express 服务入口
-│   └── vite.ts         # Vite 中间件集成
-├── src/                # 前端源码
-│   ├── index.css       # 全局样式
-│   ├── index.ts        # 客户端入口
-│   └── main.ts         # 主逻辑
-├── index.html          # 入口 HTML
-├── package.json        # 项目依赖管理
-├── tsconfig.json       # TypeScript 配置
-└── vite.config.ts      # Vite 配置
+
+## 构建与运行
+
+仅使用 pnpm：
+
+```bash
+pnpm install
+pnpm dev
+pnpm build
+pnpm preview
 ```
 
-## 包管理规范
+- `pnpm dev` 实际执行 Vite。
+- `pnpm build` 只生成 `dist/`，没有服务端打包。
+- `pnpm preview` 仅用于预览静态构建产物。
+- 沙箱端口从 `DEPLOY_RUN_PORT` 读取，禁止硬编码服务端口。
 
-**仅允许使用 pnpm** 作为包管理器，**严禁使用 npm 或 yarn**。
-**常用命令**：
-- 安装依赖：`pnpm add <package>`
-- 安装开发依赖：`pnpm add -D <package>`
-- 安装所有依赖：`pnpm install`
-- 移除依赖：`pnpm remove <package>`
+## 检查命令
 
-## 开发规范
+```bash
+pnpm ts-check
+pnpm lint:build
+pnpm lint:style
+```
 
-- 使用 Tailwind CSS 进行样式开发
+## 编码规范
 
-### 编码规范
-
-- 默认按 TypeScript `strict` 心智写代码；优先复用当前作用域已声明的变量、函数、类型和导入，禁止引用未声明标识符或拼错变量名。
-- 禁止隐式 `any` 和 `as any`；函数参数、返回值、解构项、事件对象、Express `req`/`res`、`catch` 错误在使用前应有明确类型或先完成类型收窄，并清理未使用的变量和导入。
+- 保持 TypeScript `strict`，禁止隐式 `any` 和 `as any`；事件对象、DOM 查询、catch 错误均需明确类型或收窄。
+- 所有 TS 变量、函数、类方法及关键流程使用详细中文注释。
+- 每个自定义 CSS 类选择器前保留中文注释，说明类名含义、目标元素和样式功效。
+- 复用现有状态与 DOM 引用，避免在定时器中重复查询无关节点；新增定时器必须纳入重置清理。
+- 车辆位置变化优先使用 `transform`，不要逐帧修改 `left` / `top`。
+- 不引入运行时后端、数据库、硬编码密钥或模拟接口。

@@ -1,0 +1,329 @@
+/* 类名：road-area；目标元素：场景底部道路和车辆的定位区域；功效：统一停止线、路面与车辆图层的坐标系统。 */
+.road-area {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  height: 184px;
+}
+
+/* 类名：road-surface；目标元素：灰色路面底板；功效：用暖灰色块和顶部细边模拟平坦道路。 */
+.road-surface {
+  position: absolute;
+  right: 0;
+  bottom: 22px;
+  left: 0;
+  height: 100px;
+  border-top: 2px solid #c8c6bb;
+  background: #dedbd0;
+}
+
+/* 类名：road-surface::after；目标元素：路面中央虚线；功效：使用重复线性渐变形成稀疏车道线，丰富道路语义。 */
+.road-surface::after {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 253, 247, 0.72) 0, rgba(255, 253, 247, 0.72) 34px, transparent 34px, transparent 62px);
+  content: '';
+}
+
+/* 类名：road-baseline；目标元素：车辆轮胎所在的道路基线；功效：用深墨细线锚定所有车辆，避免不同 SVG 看起来漂浮。 */
+.road-baseline {
+  position: absolute;
+  right: 10px;
+  bottom: 41px;
+  left: 25%;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(23, 59, 79, 0.55);
+  transform: rotate(-0.35deg);
+}
+
+/* 类名：stop-line；目标元素：最前方车辆左侧的停止线；功效：以白色粗竖线和深色描边明确连续选车的起点。 */
+.stop-line {
+  position: absolute;
+  bottom: 37px;
+  left: 13%;
+  z-index: 3;
+  width: 6px;
+  height: 108px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background: #fffdf7;
+  box-shadow: 2px 2px 0 rgba(23, 59, 79, 0.12);
+}
+
+/* 类名：stop-line-label；目标元素：停止线上方的“停止线”小标签；功效：帮助儿童理解从哪里开始数第一辆车。 */
+.stop-line-label {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  padding: 2px 6px;
+  border: 1px solid rgba(23, 59, 79, 0.14);
+  border-radius: 6px;
+  color: var(--ink-soft);
+  background: rgba(255, 253, 247, 0.9);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-3deg);
+}
+
+/* 类名：vehicle-layer；目标元素：所有车辆按钮的绝对定位图层；功效：铺满道路区域并承接事件委托。 */
+.vehicle-layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+}
+
+/* 类名：vehicle；目标元素：每一辆可点击的 SVG 车辆按钮；功效：通过 --x 控制队列位置，并提供无默认边框的触摸热区。 */
+.vehicle {
+  position: absolute;
+  bottom: 34px;
+  left: 0;
+  display: block;
+  width: 104px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+  transform: translate3d(var(--x, 0), 0, 0);
+  transition: transform 1050ms cubic-bezier(0.22, 0.72, 0.24, 1);
+  transform-origin: left bottom;
+  will-change: transform;
+}
+
+/* 类名：vehicle.no-transition；目标元素：首次渲染或窗口缩放时的车辆；功效：暂时关闭位移动画，避免初始车辆从画面外滑入。 */
+.vehicle.no-transition {
+  transition: none;
+}
+
+/* 类名：vehicle-inner；目标元素：车辆 SVG、序号和光晕的内层容器；功效：负责悬停/选中的上浮以及错误描边定位。 */
+.vehicle-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  transition: transform 180ms ease, filter 180ms ease;
+  filter: drop-shadow(0 4px 2px rgba(23, 59, 79, 0.13));
+  transform-origin: center bottom;
+}
+
+/* 类名：vehicle-inner::after；目标元素：车辆外围圆角光晕；功效：默认透明，选中、少选或多选时通过边框和阴影显示不同语义。 */
+.vehicle-inner::after {
+  position: absolute;
+  top: 1%;
+  right: 1%;
+  bottom: 5%;
+  left: 1%;
+  border: 3px solid transparent;
+  border-radius: 20px;
+  content: '';
+  pointer-events: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+/* 类名：vehicle-svg；目标元素：卡车、轿车等具体车型 SVG；功效：按按钮宽度等比缩放并禁止 SVG 内部抢占事件判断。 */
+.vehicle-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 类名：vehicle-order；目标元素：车辆上方的连续序号徽章；功效：显示从停止线开始的第几个位置，辅助逐辆点数。 */
+.vehicle-order {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  color: var(--ink);
+  background: #fffdf7;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 2px 0 rgba(23, 59, 79, 0.1);
+  pointer-events: none;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+/* 类名：vehicle.is-selected .vehicle-inner；目标元素：已加入连续车队的车辆；功效：整车上浮并显示蓝色选择描边。 */
+.vehicle.is-selected .vehicle-inner {
+  transform: translateY(-5px);
+}
+
+/* 类名：vehicle:hover:not(:disabled):not(.is-selected) .vehicle-inner；目标元素：尚未选择且可点击的车辆；功效：悬停时整车上浮，提示可以选择，且不覆盖已选车辆的高度。 */
+.vehicle:hover:not(:disabled):not(.is-selected) .vehicle-inner {
+  transform: translateY(-4px);
+}
+
+/* 类名：vehicle.is-selected .vehicle-inner::after；目标元素：已选车辆光晕层；功效：显示矢车菊蓝描边和淡蓝底色。 */
+.vehicle.is-selected .vehicle-inner::after {
+  border-color: var(--blue);
+  background: rgba(63, 127, 168, 0.055);
+  box-shadow: 0 0 0 3px rgba(63, 127, 168, 0.12);
+}
+
+/* 类名：vehicle.is-selected .vehicle-order；目标元素：已选车辆序号；功效：变为蓝底白字，与选择状态一致。 */
+.vehicle.is-selected .vehicle-order {
+  border-color: var(--blue-dark);
+  color: #fffdf7;
+  background: var(--blue);
+}
+
+/* 类名：vehicle.is-short .vehicle-inner::after；目标元素：少选时标出的缺失位置车辆；功效：显示黄色光晕并持续脉冲 2 秒。 */
+.vehicle.is-short .vehicle-inner::after {
+  border-color: #e2ad32;
+  background: rgba(239, 191, 88, 0.12);
+  box-shadow: 0 0 0 5px rgba(239, 191, 88, 0.24), 0 0 20px rgba(239, 191, 88, 0.58);
+  animation: short-glow 560ms ease-in-out 3;
+}
+
+/* 类名：vehicle.is-short .vehicle-order；目标元素：少选光晕车辆的序号；功效：变为黄色底和深色数字，突出缺失序号。 */
+.vehicle.is-short .vehicle-order {
+  border-color: #a8791c;
+  background: var(--yellow-soft);
+}
+
+/* 类名：vehicle.is-extra .vehicle-inner::after；目标元素：多选时多出的车辆；功效：显示红色光晕和警示脉冲，明确禁止通行。 */
+.vehicle.is-extra .vehicle-inner::after {
+  border-color: var(--coral-dark);
+  background: rgba(233, 111, 99, 0.12);
+  box-shadow: 0 0 0 5px rgba(233, 111, 99, 0.22), 0 0 20px rgba(233, 111, 99, 0.55);
+  animation: extra-glow 480ms ease-in-out 4;
+}
+
+/* 类名：vehicle.is-extra .vehicle-order；目标元素：多选车辆的序号；功效：变为珊瑚红底白字，强化超出部分。 */
+.vehicle.is-extra .vehicle-order {
+  border-color: var(--coral-dark);
+  color: #fffdf7;
+  background: var(--coral);
+}
+
+/* 类名：vehicle.is-correct .vehicle-inner::after；目标元素：数量正确时的车辆；功效：保留绿色成功反馈能力，不添加红色或黄色警示。 */
+.vehicle.is-correct .vehicle-inner::after {
+  border-color: var(--sage-dark);
+  box-shadow: 0 0 0 4px rgba(127, 167, 139, 0.18);
+}
+
+/* 类名：vehicle:disabled；目标元素：绿灯、黄灯或已出发车辆按钮；功效：保持车辆原有颜色，同时使用默认箭头表示不可改选。 */
+.vehicle:disabled {
+  cursor: default;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* 类名：vehicle:focus-visible .vehicle-inner；目标元素：键盘聚焦的车辆；功效：显示高对比黄色焦点环，支持 Tab 与 Enter 操作。 */
+.vehicle:focus-visible {
+  outline: none;
+}
+
+/* 类名：vehicle:focus-visible .vehicle-inner::after；目标元素：键盘聚焦车辆的光晕层；功效：使用黄色虚线感实线标出当前焦点。 */
+.vehicle:focus-visible .vehicle-inner::after {
+  border-color: #f0c44f;
+  box-shadow: 0 0 0 4px rgba(23, 59, 79, 0.22);
+}
+
+/* 类名：vehicle.is-leaving；目标元素：正在启动离开的车辆；功效：提高层级并禁用位移动画以外的交互。 */
+.vehicle.is-leaving {
+  z-index: 30;
+  pointer-events: none;
+}
+
+/* 类名：vehicle.is-passing；目标元素：绿灯中正在向左通过停止线的车辆；功效：使用 --travel 平移到画面左侧之外，动画时长与发车间隔协调。 */
+.vehicle.is-passing {
+  transform: translate3d(var(--travel, -420px), 0, 0);
+  transition: transform 820ms linear;
+}
+
+/* 类名：vehicle.is-passed；目标元素：已经驶出画面的车辆；功效：隐藏按钮并保留其数据直到黄灯补位。 */
+.vehicle.is-passed {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 类名：vehicle:nth-child(2) .vehicle-svg；目标元素：第二辆车；功效：设置不同的轻微待机动画延迟，避免整个车队同步浮动。 */
+.vehicle:nth-child(2) .vehicle-svg {
+  animation-delay: -0.7s;
+}
+
+/* 类名：vehicle:nth-child(3) .vehicle-svg；目标元素：第三辆车；功效：错开待机动画相位。 */
+.vehicle:nth-child(3) .vehicle-svg {
+  animation-delay: -1.4s;
+}
+
+/* 类名：vehicle:nth-child(4) .vehicle-svg；目标元素：第四辆车；功效：错开待机动画相位。 */
+.vehicle:nth-child(4) .vehicle-svg {
+  animation-delay: -2.1s;
+}
+
+/* 类名：vehicle:nth-child(5) .vehicle-svg；目标元素：第五辆车；功效：错开待机动画相位。 */
+.vehicle:nth-child(5) .vehicle-svg {
+  animation-delay: -0.35s;
+}
+
+/* 类名：vehicle:nth-child(6) .vehicle-svg；目标元素：第六辆车；功效：错开待机动画相位。 */
+.vehicle:nth-child(6) .vehicle-svg {
+  animation-delay: -1.05s;
+}
+
+/* 类名：vehicle:nth-child(7) .vehicle-svg；目标元素：第七辆车；功效：错开待机动画相位。 */
+.vehicle:nth-child(7) .vehicle-svg {
+  animation-delay: -1.75s;
+}
+
+/* 类名：vehicle:not(.is-selected):not(.is-leaving) .vehicle-svg；目标元素：未选择且未出发的车辆；功效：施加极轻微上下浮动，模拟发动机待命。 */
+.vehicle:not(.is-selected):not(.is-leaving) .vehicle-svg {
+  animation: vehicle-idle 3.4s ease-in-out infinite;
+}
+
+/* 关键帧：vehicle-idle；目标元素：待行车辆 SVG；功效：仅上下移动 1.5px，保持画面生动又不干扰点数。 */
+@keyframes vehicle-idle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+/* 关键帧：short-glow；目标元素：少选车辆黄色光晕；功效：通过光晕强弱变化提示拥堵的缺口位置。 */
+@keyframes short-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgba(239, 191, 88, 0.18), 0 0 12px rgba(239, 191, 88, 0.36);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(239, 191, 88, 0.3), 0 0 25px rgba(239, 191, 88, 0.72);
+  }
+}
+
+/* 关键帧：extra-glow；目标元素：多选车辆红色光晕；功效：通过快速红色脉冲表达禁止通行。 */
+@keyframes extra-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgba(233, 111, 99, 0.17), 0 0 12px rgba(233, 111, 99, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(233, 111, 99, 0.29), 0 0 25px rgba(233, 111, 99, 0.7);
+  }
+}

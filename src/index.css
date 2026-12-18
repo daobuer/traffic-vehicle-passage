@@ -1,21 +1,403 @@
+@import url('https://fonts.googleapis.cn/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=ZCOOL+KuaiLe&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* 设计令牌：集中定义纸面、墨线、信号灯和车型状态颜色。 */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f4f0e5;
+  --surface: #fffdf7;
+  --surface-warm: #fbf7ec;
+  --ink: #173b4f;
+  --ink-soft: #486573;
+  --muted: #71817e;
+  --line: #d9d8cc;
+  --coral: #e96f63;
+  --coral-dark: #c9574e;
+  --yellow: #efbf58;
+  --yellow-soft: #f7df9b;
+  --sage: #7fa78b;
+  --sage-dark: #557e64;
+  --blue: #3f7fa8;
+  --blue-dark: #2f6488;
+  --sky: #e9efe4;
+  --road: #dcd9cd;
+  --shadow: rgba(23, 59, 79, 0.12);
+  --font-body: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-display: 'ZCOOL KuaiLe', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* 全局盒模型：让内边距和边框计入所有元素的设定宽度。 */
+* {
+  box-sizing: border-box;
 }
 
+/* 页面根节点：保证最低宽度并关闭 iOS 横屏文字自动放大。 */
+html {
+  min-width: 320px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 页面主体：暖纸色细点背景和深色正文，奠定儿童纸板游戏质感。 */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: radial-gradient(rgba(23, 59, 79, 0.09) 0.7px, transparent 0.7px);
+  background-size: 18px 18px;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 按钮与输入控件：继承中文正文风格，避免浏览器默认字体破坏界面。 */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* 按钮通用触摸行为：去掉 iOS 灰色点击高亮并保留手势响应。 */
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* 应用挂载节点：至少占满一屏，便于页脚沉底。 */
+#app {
+  min-height: 100vh;
+}
+
+/* 类名：app-shell；目标元素：最外层应用容器；功效：限制大屏宽度并统一页面边距。 */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 18px 24px 10px;
+}
+
+/* 类名：topbar；目标元素：顶部品牌与成绩操作栏；功效：左右分置品牌、计分板和声音/重开按钮。 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+/* 类名：brand；目标元素：左侧品牌组合；功效：让红绿灯图标与标题水平居中排列。 */
+.brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* 类名：brand-mark；目标元素：品牌红绿灯图标外框；功效：提供深蓝圆角底和轻微纸质投影。 */
+.brand-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-right: 12px;
+  border-radius: 15px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 rgba(23, 59, 79, 0.12);
+}
+
+/* 类名：brand-mark 内的 svg；目标元素：红绿灯矢量图形；功效：固定图标尺寸。 */
+.brand-mark svg {
+  display: block;
+  width: 42px;
+  height: 42px;
+}
+
+/* 类名：brand-copy；目标元素：品牌文字组；功效：允许标题区域在窄屏收缩。 */
+.brand-copy {
+  min-width: 0;
+}
+
+/* 类名：brand-eyebrow；目标元素：标题上方英文小标签；功效：营造课堂主题并降低视觉权重。 */
+.brand-eyebrow {
+  margin: 0 0 1px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.7px;
+}
+
+/* 类名：brand-title；目标元素：“车流小指挥”主标题；功效：使用快乐圆体建立产品辨识度。 */
+.brand-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: 1px;
+}
+
+/* 类名：top-actions；目标元素：成绩与操作按钮容器；功效：横向排列右侧工具并允许换行收缩。 */
+.top-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+/* 类名：scoreboard；目标元素：轮次、答对和通行数量底板；功效：用白色胶囊承载实时内存成绩。 */
+.scoreboard {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin-right: 10px;
+  padding: 6px 15px;
+  border: 1px solid #e1ded2;
+  border-radius: 15px;
+  background: rgba(255, 253, 247, 0.88);
+}
+
+/* 类名：score-item；目标元素：单个成绩项；功效：纵向排列标签与数值。 */
+.score-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+}
+
+/* 类名：score-item-wide；目标元素：“安全通行”成绩项；功效：为三位以上车辆数预留更宽空间。 */
+.score-item-wide {
+  min-width: 66px;
+}
+
+/* 类名：score-label；目标元素：成绩项小标签；功效：说明数字含义并使用弱化灰色。 */
+.score-label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* 类名：score-value；目标元素：成绩数字；功效：使用等宽数字和深蓝粗体突出当前成绩。 */
+.score-value {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 类名：score-unit；目标元素：累计通过数后的“辆”字；功效：缩小单位，避免与数字争夺注意力。 */
+.score-unit {
+  margin-left: 2px;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* 类名：score-divider；目标元素：轮次与答对之间的竖分隔线；功效：划分不同成绩维度。 */
+.score-divider {
+  width: 1px;
+  height: 25px;
+  margin: 0 12px;
+  background: #e2dfd4;
+}
+
+/* 类名：score-divider-wide；目标元素：答对与安全通行之间的分隔线；功效：在宽屏区分累计车辆指标。 */
+.score-divider-wide {
+  margin: 0 12px;
+}
+
+/* 类名：icon-button；目标元素：声音开关按钮；功效：提供与重开按钮等高的方形触屏热区。 */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 46px;
+  height: 46px;
+  margin-right: 8px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+/* 类名：icon-button 内 svg；目标元素：喇叭矢量图标；功效：统一图标线宽和尺寸。 */
+.icon-button svg {
+  width: 23px;
+  height: 23px;
+}
+
+/* 类名：sound-wave；目标元素：喇叭声波路径；功效：静音时由父级类降低声波透明度。 */
+.sound-wave {
+  transition: opacity 160ms ease;
+}
+
+/* 类名：is-muted；目标元素：静音状态的声音按钮；功效：弱化声波并显示斜向静音标记。 */
+.icon-button.is-muted {
+  color: var(--muted);
+  background: #f0ede4;
+}
+
+/* 类名：is-muted 内声波；目标元素：喇叭声波；功效：静音时隐藏声波。 */
+.icon-button.is-muted .sound-wave {
+  opacity: 0.18;
+}
+
+/* 类名：is-muted::after；目标元素：声音按钮的静音斜线；功效：不更换 SVG 也能明确表示已静音。 */
+.icon-button.is-muted::after {
+  position: absolute;
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--coral-dark);
+  content: '';
+  transform: rotate(-45deg);
+}
+
+/* 类名：restart-button；目标元素：重新开始按钮；功效：以白底描边形式提供次级操作，避免喧宾夺主。 */
+.restart-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 15px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+/* 类名：restart-button 内 svg；目标元素：重开循环箭头；功效：设置图标尺寸并与文字留出间距。 */
+.restart-button svg {
+  width: 19px;
+  height: 19px;
+  margin-right: 7px;
+}
+
+/* 类名：icon-button:hover、restart-button:hover；目标元素：顶部工具按钮；功效：轻微上浮并加深边框，提供明确悬停反馈。 */
+.icon-button:hover,
+.restart-button:hover {
+  border-color: #aebbb7;
+  background: #fffaf0;
+  transform: translateY(-2px);
+}
+
+/* 类名：icon-button:active、restart-button:active；目标元素：顶部工具按钮；功效：按下时回落，模拟实体按键。 */
+.icon-button:active,
+.restart-button:active {
+  transform: translateY(1px);
+}
+
+/* 类名：game-board；目标元素：左右双栏游戏主卡片；功效：用白色厚卡纸容器组织任务面板和路口场景。 */
+.game-board {
+  display: grid;
+  grid-template-columns: 344px minmax(0, 1fr);
+  flex: 1 0 auto;
+  overflow: hidden;
+  border: 1.5px solid #dedbd0;
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow: 0 16px 42px rgba(63, 74, 66, 0.09), 0 3px 0 rgba(23, 59, 79, 0.05);
+}
+
+/* 类名：section-heading；目标元素：左右栏顶部步骤标题组；功效：让编号徽章和标题横向对齐。 */
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* 类名：step-badge；目标元素：01/02 步骤编号；功效：用圆角方块建立任务顺序和手作贴纸感。 */
+.step-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 13px;
+  border-radius: 14px 14px 14px 5px;
+  color: #fffdf7;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1;
+  box-shadow: 0 3px 0 rgba(23, 59, 79, 0.16);
+}
+
+/* 类名：step-badge-blue；目标元素：左侧“01”编号；功效：使用矢车菊蓝对应选车任务。 */
+.step-badge-blue {
+  background: var(--blue);
+}
+
+/* 类名：step-badge-green；目标元素：右侧“02”编号；功效：使用鼠尾草绿对应观察与通行。 */
+.step-badge-green {
+  background: var(--sage-dark);
+}
+
+/* 类名：section-title；目标元素：左右栏主标题；功效：使用较大字号和紧凑行高建立清晰层级。 */
+.section-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+}
+
+/* 类名：section-subtitle；目标元素：标题下方操作说明；功效：用较小灰字解释当前任务并允许换行。 */
+.section-subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* 类名：page-footer；目标元素：主卡片下方说明栏；功效：展示车辆随机性、内存存储和键盘操作提示。 */
+.page-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 8px 0;
+  color: #7d8983;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* 类名：footer-keyboard；目标元素：页脚键盘提示；功效：在桌面端补充无障碍操作方式。 */
+.footer-keyboard {
+  text-align: right;
+}
+
+/* 类名：is-ready .app-shell；目标元素：首屏挂载后的应用外壳；功效：播放一次轻微上浮入场，不影响后续游戏操作。 */
+html.is-ready .app-shell {
+  animation: shell-enter 420ms ease-out both;
+}
+
+/* 关键帧：shell-enter；目标元素：应用外壳；功效：从 8px 下方淡入，营造纸板落到桌面的感觉。 */
+@keyframes shell-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

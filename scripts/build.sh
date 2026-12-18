@@ -1,17 +1,10 @@
 #!/bin/bash
 set -Eeuo pipefail
 
-COZE_WORKSPACE_PATH="${COZE_WORKSPACE_PATH:-$(pwd)}"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd "${PROJECT_ROOT}"
 
-cd "${COZE_WORKSPACE_PATH}"
+pnpm install --prefer-frozen-lockfile --prefer-offline --reporter=append-only
 
-echo "Installing dependencies..."
-pnpm install --prefer-frozen-lockfile --prefer-offline --loglevel debug --reporter=append-only
-
-echo "Building frontend with Vite..."
-pnpm vite build
-
-echo "Bundling server with tsup..."
-pnpm tsup server/server.ts --format cjs --platform node --target node20 --outDir dist-server --no-splitting --no-minify --external vite
-
-echo "Build completed successfully!"
+# 纯静态应用只需要执行 Vite 生产构建。
+exec pnpm vite build
