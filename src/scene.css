@@ -565,7 +565,7 @@
   line-height: 1.45;
 }
 
-/* 类名：rate-badge；目标元素：右下角数量范围胶囊；功效：说明本题库范围为 1–6，并作为次要信息弱化。 */
+/* 类名：rate-badge；目标元素：右下角数量范围胶囊；功效：说明本题库范围为 1–10，并作为次要信息弱化。 */
 .rate-badge {
   flex: 0 0 auto;
   margin-left: 14px;
@@ -577,7 +577,7 @@
   white-space: nowrap;
 }
 
-/* 类名：rate-badge strong；目标元素：数量范围数字；功效：使用深蓝粗体突出 1–6。 */
+/* 类名：rate-badge strong；目标元素：数量范围数字；功效：使用深蓝粗体突出 1–10。 */
 .rate-badge strong {
   color: var(--ink-soft);
   font-weight: 900;

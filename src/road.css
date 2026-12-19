@@ -149,8 +149,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 21px;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 21px;
   height: 21px;
+  padding: 0 4px;
   border: 2px solid var(--ink);
   border-radius: 50%;
   color: var(--ink);
@@ -288,6 +291,21 @@
 /* 类名：vehicle:nth-child(7) .vehicle-svg；目标元素：第七辆车；功效：错开待机动画相位。 */
 .vehicle:nth-child(7) .vehicle-svg {
   animation-delay: -1.75s;
+}
+
+/* 类名：vehicle:nth-child(8) .vehicle-svg；目标元素：第八辆车；功效：错开待机动画相位，避免十辆车同步浮动。 */
+.vehicle:nth-child(8) .vehicle-svg {
+  animation-delay: -2.45s;
+}
+
+/* 类名：vehicle:nth-child(9) .vehicle-svg；目标元素：第九辆车；功效：错开待机动画相位，保持车队节奏自然。 */
+.vehicle:nth-child(9) .vehicle-svg {
+  animation-delay: -1.15s;
+}
+
+/* 类名：vehicle:nth-child(10) .vehicle-svg；目标元素：第十辆车；功效：错开待机动画相位，覆盖一屏十辆车的完整队列。 */
+.vehicle:nth-child(10) .vehicle-svg {
+  animation-delay: -2.8s;
 }
 
 /* 类名：vehicle:not(.is-selected):not(.is-leaving) .vehicle-svg；目标元素：未选择且未出发的车辆；功效：施加极轻微上下浮动，模拟发动机待命。 */

@@ -95,6 +95,9 @@ export function vehicleSvg(vehicle: Vehicle): string {
   const body: string = vehicle.bodyColor;
   const ink: string = INK_COLOR;
   const windowFill: string = WINDOW_COLOR;
+  // 轿车、警用车和摩托车的原始造型朝向右侧；统一水平翻转后，与其他车型一样朝左驶向停止线。
+  const shouldFlipHorizontal: boolean =
+    vehicle.kind === 'sedan' || vehicle.kind === 'police' || vehicle.kind === 'motorcycle';
   let drawing: string = '';
 
   // 按车型绘制完全不同的轮廓，而不是只更换颜色。
@@ -219,7 +222,7 @@ export function vehicleSvg(vehicle: Vehicle): string {
   // 统一的画布与无无障碍声明：按钮本身已经提供中文名称，SVG 不需要重复朗读。
   return `
     <svg class="vehicle-svg" viewBox="0 0 150 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-      ${drawing}
+      ${shouldFlipHorizontal ? `<g transform="translate(150 0) scale(-1 1)">${drawing}</g>` : drawing}
     </svg>
   `;
 }

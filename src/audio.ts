@@ -1,7 +1,7 @@
 import type { VehicleKind } from './game-types';
 
-/** 两段预生成男童声提示的标识。 */
-type VoiceName = 'congestion' | 'noRedLight';
+/** 三段预生成男童声提示的标识。 */
+type VoiceName = 'congestion' | 'noRedLight' | 'success';
 
 /** 车辆音效参数：不同车型通过频率、脉冲数和时长形成可区分的行驶声音。 */
 interface EngineProfile {
@@ -49,6 +49,8 @@ const VOICE_DEFINITIONS: Record<VoiceName, { src: string; text: string }> = {
   congestion: { src: 'audio/congestion.mp3', text: '发生拥堵' },
   // 多选车辆时播放“禁止闯红灯”。
   noRedLight: { src: 'audio/no-red-light.mp3', text: '禁止闯红灯' },
+  // 数量正确、没有异常时播放“车辆顺利通过”。
+  success: { src: 'audio/success.mp3', text: '车辆顺利通过' },
 };
 
 /** 兼容 Safari 12 中 webkitAudioContext 构造函数的窗口类型补充。 */
@@ -68,7 +70,7 @@ export class TrafficAudio {
   /** 全局声音开关，仅保存在当前页面内存中。 */
   private enabled: boolean = true;
 
-  /** 两个语音播放器实例，首次解锁时创建并复用。 */
+  /** 三个语音播放器实例，首次解锁时创建并复用。 */
   private readonly voicePlayers: Partial<Record<VoiceName, HTMLAudioElement>> = {};
 
   /**
@@ -100,7 +102,7 @@ export class TrafficAudio {
       this.context.resume().catch(() => undefined);
     }
 
-    // 创建并解锁两个 HTMLAudioElement，提高后续定时语音播放的兼容性。
+    // 创建并解锁三个 HTMLAudioElement，提高后续定时语音播放的兼容性。
     this.ensureVoicePlayers();
   }
 
@@ -220,7 +222,7 @@ export class TrafficAudio {
     }
   }
 
-  /** 创建并静音播放两个语音文件，以解除移动浏览器对后续播放的限制。 */
+  /** 创建并静音播放三个语音文件，以解除移动浏览器对后续播放的限制。 */
   private ensureVoicePlayers(): void {
     // 基于 Vite 的 BASE_URL 生成静态资源地址，兼容部署在子目录的情况。
     const baseUrl: string = import.meta.env.BASE_URL;

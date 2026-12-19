@@ -2,23 +2,17 @@ import { TrafficAudio } from './audio';
 import type { FeedbackTone, LightPhase, Vehicle } from './game-types';
 import { createVehicle, vehicleSvg } from './vehicles';
 
-/** 同一轮最多展示的车辆数；比最大题牌数量多一辆，允许玩家试出多选。 */
-const QUEUE_SIZE = 7;
+/** 路口内一屏连续展示的车辆总数；车辆驶离后会在黄灯阶段补充到 10 辆。 */
+const QUEUE_SIZE = 10;
 
-/** 题牌允许出现的最大车辆数。 */
-const MAX_TARGET = 6;
+/** 题牌允许出现的最大车辆数，同时也是绿灯的最长持续秒数。 */
+const MAX_TARGET = 10;
 
 /** 红灯固定倒计时秒数。 */
-const RED_SECONDS = 10;
+const RED_SECONDS = 5;
 
 /** 黄灯固定倒计时秒数，同时供后方车辆完成补位。 */
 const YELLOW_SECONDS = 3;
-
-/** 绿灯随机时长下限秒数。 */
-const GREEN_MIN_SECONDS = 1;
-
-/** 绿灯随机时长上限秒数。 */
-const GREEN_MAX_SECONDS = 10;
 
 /** 相邻两辆车上路的间隔毫秒数。 */
 const DEPARTURE_INTERVAL_MS = 1000;
@@ -198,8 +192,8 @@ export class TrafficGame {
   /** 当前题牌要求的车辆数。 */
   private targetCount: number = 0;
 
-  /** 本次绿灯的总秒数，每轮随机生成。 */
-  private greenSeconds: number = GREEN_MIN_SECONDS;
+  /** 本次绿灯的总秒数；每轮开始时设置为与题牌车辆数相同。 */
+  private greenSeconds: number = 0;
 
   /** 当前阶段剩余整秒数。 */
   private remainingSeconds: number = RED_SECONDS;
@@ -353,7 +347,7 @@ export class TrafficGame {
     this.nextVehicleId = 1;
     this.vehiclePositions.clear();
 
-    // 重新生成七辆随机车型、随机颜色的初始车队。
+    // 重新生成十辆随机车型、随机颜色的初始车队。
     this.vehicles = [];
     while (this.vehicles.length < QUEUE_SIZE) {
       this.vehicles.push(createVehicle(this.nextVehicleId));
@@ -367,19 +361,16 @@ export class TrafficGame {
     this.startRound();
   }
 
-  /** 开始新一轮红灯：生成题牌、随机绿灯时长并复位车队选择。 */
+  /** 开始新一轮红灯：生成 1–10 的题牌，并让绿灯秒数与题牌数量相等。 */
   private startRound(): void {
     // 轮次从 1 递增，顶部始终显示两位数字。
     this.round += 1;
     this.roundEvaluated = false;
     this.roundSelectedCount = 0;
 
-    // 绿灯先按规则在 1–10 秒内均匀随机。
-    this.greenSeconds = randomInteger(GREEN_MIN_SECONDS, GREEN_MAX_SECONDS);
-
-    // 题牌最多为 6，同时不超过本次绿灯秒数，确保正确选择能够在绿灯内全部出发。
-    const maximumTarget: number = Math.min(MAX_TARGET, this.greenSeconds);
-    this.targetCount = randomInteger(1, maximumTarget);
+    // 题牌在 1–10 内随机生成；绿灯不再单独随机，严格使用相同的秒数。
+    this.targetCount = randomInteger(1, MAX_TARGET);
+    this.greenSeconds = this.targetCount;
 
     // 清理上一轮已经通过或仍在离开的车辆，只保留仍在排队的车。
     this.vehicles = this.vehicles.filter((vehicle: Vehicle) => vehicle.status === 'queued');
@@ -410,7 +401,7 @@ export class TrafficGame {
     this.updateScoreboard();
     this.hideFeedback();
 
-    // 红灯固定 10 秒，并启动每秒倒计时。
+    // 红灯固定 5 秒，并启动每秒倒计时。
     this.setPhase('red');
     this.remainingSeconds = RED_SECONDS;
     this.updateCountdown();
@@ -551,15 +542,17 @@ export class TrafficGame {
   private getLayoutMetrics(): { firstX: number; carWidth: number; slot: number; sceneWidth: number } {
     // 停止线的 offsetLeft 以道路区域为定位父节点，与车辆图层保持同一坐标系。
     const lineEndX: number = this.ui.stopLine.offsetLeft + this.ui.stopLine.offsetWidth;
-    const firstX: number = lineEndX + 14;
     const sceneWidth: number = this.ui.scene.clientWidth;
-    const rightPadding: number = 14;
-    const availableWidth: number = Math.max(180, sceneWidth - firstX - rightPadding);
+    // 小屏缩小停止线后的起始间距和右侧留白，为十辆车腾出更多横向空间。
+    const firstX: number = lineEndX + (sceneWidth < 520 ? 8 : 14);
+    const rightPadding: number = sceneWidth < 720 ? 8 : 14;
+    const availableWidth: number = Math.max(120, sceneWidth - firstX - rightPadding);
 
-    // 车辆宽度随场景缩放；小屏允许轻微重叠，保证七辆车都能在一屏内看到。
-    const carWidth: number = Math.min(124, Math.max(58, availableWidth / 7.1));
+    // 车辆宽度随场景缩放；小屏允许较多重叠，但十辆车的完整队列仍全部留在一屏内。
+    const carWidth: number = Math.min(116, Math.max(44, availableWidth / 8.4));
     const gapCount: number = Math.max(1, this.vehicles.length - 1);
-    const slot: number = Math.max(24, (availableWidth - carWidth) / gapCount);
+    // 间距下限只用于防止数值异常；正常窄屏按实际宽度计算，不能用固定 24px 把第 10 辆推出画面。
+    const slot: number = Math.max(8, (availableWidth - carWidth) / gapCount);
 
     return { firstX, carWidth, slot, sceneWidth };
   }
@@ -793,17 +786,18 @@ export class TrafficGame {
     const difference: number = selectedCount - this.targetCount;
 
     if (difference === 0) {
-      // 数量正好：答对次数加一，播放积极和弦，不添加错误光晕。
+      // 数量正好：答对次数加一，播放积极和弦与“车辆顺利通过”童声，不添加错误光晕。
       this.correctRounds += 1;
       this.updateScoreboard();
       this.ui.scene.dataset.result = 'correct';
       this.showFeedback(
         'correct',
         `正好 ${this.targetCount} 辆`,
-        '数量正确，所有选中车辆安全通过。',
+        '数量正确，所有选中车辆顺利通过。',
       );
       this.setCoach('数一数，真准确', '车辆数量和题牌一致，继续观察下一轮吧。');
       this.audio.playSuccess();
+      this.audio.playVoice('success');
     } else if (difference < 0) {
       // 少选：已选车辆全部离开后，用黄色光晕标出还缺的连续车辆。
       const missingCount: number = -difference;

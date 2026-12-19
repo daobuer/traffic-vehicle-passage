@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 深蓝圆角底板模拟游戏中的厚实信号灯外壳。 -->
+  <rect x="5" y="5" width="54" height="54" rx="16" fill="#173b4f"/>
+  <!-- 红、黄、绿三盏灯使用与游戏界面一致的柔和配色。 -->
+  <circle cx="32" cy="19" r="7" fill="#e96f63"/>
+  <circle cx="32" cy="33" r="7" fill="#efbf58"/>
+  <circle cx="32" cy="47" r="7" fill="#7fa78b"/>
+</svg>

@@ -101,17 +101,17 @@ const APP_TEMPLATE: string = `
             <span class="rule-light rule-light-red" aria-hidden="true"></span>
             <div class="rule-copy">
               <strong>红灯选车</strong>
-              <p>10 秒内完成连续选择</p>
+              <p>5 秒内完成连续选择</p>
             </div>
-            <span class="rule-time">10s</span>
+            <span class="rule-time">5s</span>
           </div>
           <div class="rule-row">
             <span class="rule-light rule-light-green" aria-hidden="true"></span>
             <div class="rule-copy">
               <strong>绿灯通行</strong>
-              <p>每秒通过 1 辆，不能改选</p>
+              <p>题牌是几辆，绿灯就有几秒</p>
             </div>
-            <span class="rule-time">1–10s</span>
+            <span class="rule-time">数量=秒数</span>
           </div>
           <div class="rule-row">
             <span class="rule-light rule-light-yellow" aria-hidden="true"></span>
@@ -233,7 +233,7 @@ const APP_TEMPLATE: string = `
             <strong id="coach-title">观察题牌，不着急</strong>
             <p id="coach-text">从左往右数，点够题牌上的数量。</p>
           </div>
-          <span class="rate-badge">数量范围 <strong id="range-value">1–6</strong></span>
+          <span class="rate-badge">数量范围 <strong id="range-value">1–10</strong></span>
         </div>
       </section>
     </main>

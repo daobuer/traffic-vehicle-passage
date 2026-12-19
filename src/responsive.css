@@ -404,11 +404,13 @@
     bottom: 30px;
   }
 
-  /* 类名：vehicle-order；目标元素：车辆序号；功效：缩小到 18×18px 和 9px 字号，减少遮挡。 */
+  /* 类名：vehicle-order；目标元素：车辆序号；功效：缩小到 18px 高和 9px 字号，并用横向内边距容纳数字 10。 */
   .vehicle-order {
     top: -8px;
-    width: 18px;
+    width: auto;
+    min-width: 18px;
     height: 18px;
+    padding: 0 3px;
     border-width: 1.5px;
     font-size: 9px;
   }
