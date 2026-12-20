@@ -1,4 +1,4 @@
-import type { Vehicle, VehicleKind } from './game-types';
+import type { Vehicle, VehicleKind, VehicleLane } from './game-types';
 
 /** 车辆类型定义：包含类型标识、中文名称和该类型专属的随机车身色板。 */
 interface VehicleTypeDefinition {
@@ -65,11 +65,13 @@ function wheelSvg(centerX: number, centerY: number, radius: number = 11): string
 }
 
 /**
- * 根据唯一编号和随机类型创建一辆排队车辆。
+ * 根据唯一编号、车道和全局序号创建一辆排队车辆。
  * @param id 新车辆的唯一编号。
+ * @param lane 车辆所属的上下车道。
+ * @param order 车身上展示的全局交替序号。
  * @returns 初始化完成的内存车辆对象，默认未选择、未通行、无光晕。
  */
-export function createVehicle(id: number): Vehicle {
+export function createVehicle(id: number, lane: VehicleLane, order: number): Vehicle {
   // 先随机选择车型定义，再从该车型色板中随机选择车身颜色。
   const definition: VehicleTypeDefinition = randomItem(VEHICLE_TYPES);
   const bodyColor: string = randomItem(definition.colors);
@@ -78,6 +80,8 @@ export function createVehicle(id: number): Vehicle {
     id,
     kind: definition.kind,
     label: definition.label,
+    lane,
+    order,
     bodyColor,
     selected: false,
     status: 'queued',
@@ -95,9 +99,13 @@ export function vehicleSvg(vehicle: Vehicle): string {
   const body: string = vehicle.bodyColor;
   const ink: string = INK_COLOR;
   const windowFill: string = WINDOW_COLOR;
-  // 轿车、警用车和摩托车的原始造型朝向右侧；统一水平翻转后，与其他车型一样朝左驶向停止线。
+  // 这些车型的原始造型朝向右侧；统一水平翻转后，与其他车型一样朝左驶向停止线。
   const shouldFlipHorizontal: boolean =
-    vehicle.kind === 'sedan' || vehicle.kind === 'police' || vehicle.kind === 'motorcycle';
+    vehicle.kind === 'sedan' ||
+    vehicle.kind === 'suv' ||
+    vehicle.kind === 'excavator' ||
+    vehicle.kind === 'police' ||
+    vehicle.kind === 'motorcycle';
   let drawing: string = '';
 
   // 按车型绘制完全不同的轮廓，而不是只更换颜色。

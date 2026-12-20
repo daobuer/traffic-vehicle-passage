@@ -57,7 +57,7 @@ const APP_TEMPLATE: string = `
           <span class="step-badge step-badge-blue" aria-hidden="true">01</span>
           <div>
             <h2 class="section-title" id="control-title">先数一数，再选车</h2>
-            <p class="section-subtitle">从停止线开始，连续点选车辆</p>
+            <p class="section-subtitle">两队交替编号，按顺序连续点选</p>
           </div>
         </div>
 
@@ -92,7 +92,7 @@ const APP_TEMPLATE: string = `
             </div>
           </div>
           <div class="selection-dots" id="selection-dots" aria-hidden="true"></div>
-          <p class="selection-hint" id="selection-hint">先点停止线后的第 1 辆车。</p>
+          <p class="selection-hint" id="selection-hint">从 1 号开始，上下两队交替点选。</p>
           <button class="clear-button" id="clear-button" type="button" disabled>清空重选</button>
         </section>
 
@@ -148,7 +148,7 @@ const APP_TEMPLATE: string = `
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z" fill="currentColor" />
           </svg>
-          <p>先数一数题牌，再从<strong>最靠近停止线</strong>的车辆开始点选。</p>
+          <p>先数一数题牌，再从 <strong>1 号</strong>开始按序号点选，上下两队交替递增。</p>
         </div>
 
         <div class="scene" id="scene" data-phase="red" data-result="none">
@@ -231,7 +231,7 @@ const APP_TEMPLATE: string = `
           </span>
           <div class="coach-copy">
             <strong id="coach-title">观察题牌，不着急</strong>
-            <p id="coach-text">从左往右数，点够题牌上的数量。</p>
+            <p id="coach-text">按 1、2、3…的顺序点数，别漏掉另一车道。</p>
           </div>
           <span class="rate-badge">数量范围 <strong id="range-value">1–10</strong></span>
         </div>

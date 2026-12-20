@@ -363,34 +363,34 @@
     height: 140px;
   }
 
-  /* 类名：road-area；目标元素：道路定位区；功效：高度缩小到 166px。 */
+  /* 类名：road-area；目标元素：双车道道路定位区；功效：在窄屏保留上下两队所需的垂直空间。 */
   .road-area {
-    height: 166px;
+    height: 190px;
   }
 
-  /* 类名：road-surface；目标元素：路面；功效：高度缩小到 88px。 */
+  /* 类名：road-surface；目标元素：双车道路面；功效：按窄屏车道间距缩放路面高度。 */
   .road-surface {
     bottom: 20px;
-    height: 88px;
+    height: calc(var(--lane-step, 58px) + 64px);
   }
 
-  /* 类名：road-surface::after；目标元素：路面虚线；功效：调整虚线位置并缩短线段。 */
+  /* 类名：road-surface::after；目标元素：车道中央虚线；功效：保持在两条车道之间并缩短虚线段。 */
   .road-surface::after {
-    top: 42px;
+    top: 50%;
     background-image: repeating-linear-gradient(90deg, rgba(255, 253, 247, 0.68) 0, rgba(255, 253, 247, 0.68) 24px, transparent 24px, transparent 46px);
   }
 
-  /* 类名：road-baseline；目标元素：轮胎基线；功效：左侧从 20% 开始并靠近轮胎位置。 */
+  /* 类名：road-baseline；目标元素：下方车道轮胎基线；功效：与停止线右侧对齐，上方基线由伪元素按车道间距生成。 */
   .road-baseline {
-    bottom: 37px;
-    left: 20%;
+    bottom: 33px;
+    left: calc(12% + 8px);
   }
 
-  /* 类名：stop-line；目标元素：停止线；功效：左移到 12%，高度缩小到 94px，底部与轮胎对齐。 */
+  /* 类名：stop-line；目标元素：双车道共用停止线；功效：按窄屏车道间距延伸，覆盖两列最前方车辆。 */
   .stop-line {
-    bottom: 33px;
+    bottom: 29px;
     left: 12%;
-    height: 94px;
+    height: calc(var(--lane-step, 58px) + 58px);
   }
 
   /* 类名：stop-line-label；目标元素：停止线标签；功效：字号缩小到 8.5px。 */
@@ -421,9 +421,9 @@
     border-radius: 13px;
   }
 
-  /* 类名：feedback-toast；目标元素：结果反馈条；功效：上移并限制最大宽度，避免盖住车辆。 */
+  /* 类名：feedback-toast；目标元素：结果反馈条；功效：位于双车道上方并限制最大宽度，避免盖住车辆。 */
   .feedback-toast {
-    bottom: 168px;
+    bottom: calc(var(--lane-step, 58px) + 118px);
     max-width: calc(100% - 20px);
     padding: 7px 10px 7px 8px;
     border-width: 2px;

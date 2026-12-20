@@ -1,9 +1,9 @@
 import { TrafficAudio } from './audio';
-import type { FeedbackTone, LightPhase, Vehicle } from './game-types';
+import type { FeedbackTone, LightPhase, Vehicle, VehicleLane } from './game-types';
 import { createVehicle, vehicleSvg } from './vehicles';
 
-/** 路口内一屏连续展示的车辆总数；车辆驶离后会在黄灯阶段补充到 10 辆。 */
-const QUEUE_SIZE = 10;
+/** 每条车道固定展示的车辆数，上下两队合计 12 辆；驶离后在黄灯阶段按车道补齐。 */
+const CARS_PER_LANE = 6;
 
 /** 题牌允许出现的最大车辆数，同时也是绿灯的最长持续秒数。 */
 const MAX_TARGET = 10;
@@ -35,6 +35,20 @@ const FEEDBACK_ICONS: Record<FeedbackTone, string> = {
   // 多选：圆形底上的停止手掌简化图形。
   extra: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 16V9a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-6a2 2 0 0 1 4 0v7-4a2 2 0 0 1 4 0v8q0 8-8 8h-1q-5 0-8-5l-4-6q-1.5-2.5 1-4 2-1.2 4 1z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>',
 };
+
+/** 双车道布局在一次尺寸计算中得到的共用参数。 */
+interface LayoutMetrics {
+  /** 每条车道第一辆车的横坐标。 */
+  firstX: number;
+  /** 车辆 SVG 与按钮宽度。 */
+  carWidth: number;
+  /** 同车道相邻车辆的横坐标间距。 */
+  slot: number;
+  /** 上下两条车道之间的垂直距离。 */
+  laneStep: number;
+  /** 路口场景宽度，供新车从右侧进入时计算起点。 */
+  sceneWidth: number;
+}
 
 /** 游戏需要频繁访问的 DOM 节点集合。 */
 interface GameElements {
@@ -347,12 +361,10 @@ export class TrafficGame {
     this.nextVehicleId = 1;
     this.vehiclePositions.clear();
 
-    // 重新生成十辆随机车型、随机颜色的初始车队。
+    // 重新生成上下两队各六辆随机车型、随机颜色的初始车队。
     this.vehicles = [];
-    while (this.vehicles.length < QUEUE_SIZE) {
-      this.vehicles.push(createVehicle(this.nextVehicleId));
-      this.nextVehicleId += 1;
-    }
+    this.fillVehicleLanes();
+    this.reindexVehicleOrder();
 
     // 立即移除旧反馈样式并刷新成绩。
     this.ui.feedbackToast.classList.remove('is-visible', 'is-correct', 'is-short', 'is-extra');
@@ -379,10 +391,9 @@ export class TrafficGame {
       vehicle.highlight = 'none';
       vehicle.status = 'queued';
     });
-    while (this.vehicles.length < QUEUE_SIZE) {
-      this.vehicles.push(createVehicle(this.nextVehicleId));
-      this.nextVehicleId += 1;
-    }
+    // 分别补齐两条车道，并在新一轮按车道位置重新编号为 1–12。
+    this.fillVehicleLanes();
+    this.reindexVehicleOrder();
 
     // 同步中央题牌和左侧任务卡中的目标数字。
     this.ui.questionNumber.textContent = String(this.targetCount);
@@ -405,13 +416,44 @@ export class TrafficGame {
     this.setPhase('red');
     this.remainingSeconds = RED_SECONDS;
     this.updateCountdown();
-    this.setCoach('红灯亮起，数一数题牌', `从停止线后的第 1 辆开始，连续选择 ${this.targetCount} 辆。`);
+    this.setCoach('红灯亮起，数一数题牌', `从 1 号开始按序号连续选择 ${this.targetCount} 辆，上下两队交替递增。`);
     this.startCountdown();
+  }
+
+  /** 检查上下两条车道，并分别补充到每队六辆。 */
+  private fillVehicleLanes(): void {
+    // 0 是上车道，1 是下车道；逐条处理可避免驶离数量不同导致某一队缺车。
+    const lanes: VehicleLane[] = [0, 1];
+    lanes.forEach((lane: VehicleLane) => {
+      let laneCount: number = this.vehicles.filter((vehicle: Vehicle) => vehicle.lane === lane).length;
+      while (laneCount < CARS_PER_LANE) {
+        // 新车 id 同时作为补位阶段的临时序号，下一轮开始时会按车道重新编号。
+        this.vehicles.push(createVehicle(this.nextVehicleId, lane, this.nextVehicleId));
+        this.nextVehicleId += 1;
+        laneCount += 1;
+      }
+    });
+  }
+
+  /** 按“上队奇数、下队偶数”的规则重排全局序号，并同步通行数组顺序。 */
+  private reindexVehicleOrder(): void {
+    const lanes: VehicleLane[] = [0, 1];
+    lanes.forEach((lane: VehicleLane) => {
+      // 同一车道内保持当前前后顺序，队首始终是该车道的第一辆车。
+      const laneVehicles: Vehicle[] = this.vehicles.filter((vehicle: Vehicle) => vehicle.lane === lane);
+      laneVehicles.forEach((vehicle: Vehicle, laneIndex: number) => {
+        // 上队为 1、3、5…，下队为 2、4、6…，两队合起来连续递增。
+        vehicle.order = laneIndex * 2 + lane + 1;
+      });
+    });
+
+    // 数组顺序就是选择和放行顺序，因此必须与车身的全局序号保持一致。
+    this.vehicles.sort((left: Vehicle, right: Vehicle) => left.order - right.order);
   }
 
   /**
    * 计算当前连续选择数量。
-   * @returns 已选车辆数；正常状态下它总是队列的一个前缀。
+   * @returns 已选车辆数；正常状态下它总是全局序号的一个前缀。
    */
   private getSelectedCount(): number {
     return this.vehicles.filter((vehicle: Vehicle) => vehicle.selected).length;
@@ -457,9 +499,9 @@ export class TrafficGame {
     if (this.phase !== 'red') {
       this.ui.selectionHint.textContent = '选择已经锁定，请观察车辆通行。';
     } else if (selectedCount === 0) {
-      this.ui.selectionHint.textContent = '先点停止线后的第 1 辆车。';
+      this.ui.selectionHint.textContent = '从 1 号开始，上下两队交替点选。';
     } else if (remainingCount > 0) {
-      this.ui.selectionHint.textContent = `还需连续选择 ${remainingCount} 辆。`;
+      this.ui.selectionHint.textContent = `还需 ${remainingCount} 辆，下一辆点 ${selectedCount + 1} 号。`;
     } else if (remainingCount === 0) {
       this.ui.selectionHint.textContent = '数量正好，可以等待绿灯。';
     } else {
@@ -476,7 +518,7 @@ export class TrafficGame {
     const buttons: NodeListOf<HTMLButtonElement> =
       this.ui.vehicleLayer.querySelectorAll<HTMLButtonElement>('.vehicle');
 
-    buttons.forEach((button: HTMLButtonElement, index: number) => {
+    buttons.forEach((button: HTMLButtonElement) => {
       // 通过 data-id 找到数据对象，避免补位后仅依赖数组下标。
       const vehicleId: number = Number(button.dataset.vehicleId);
       const vehicle: Vehicle | undefined = this.vehicles.find((item: Vehicle) => item.id === vehicleId);
@@ -496,14 +538,15 @@ export class TrafficGame {
       button.disabled = this.phase !== 'red' || vehicle.status !== 'queued';
       button.setAttribute('aria-pressed', String(vehicle.selected));
 
-      // 按钮名称包含队列序号、车型和当前选择状态。
+      // 按钮名称包含全局序号、所在车道、车型和当前选择状态。
       const selectionText: string = vehicle.selected ? '已选择' : '未选择';
-      button.setAttribute('aria-label', `第 ${index + 1} 辆，${vehicle.label}，${selectionText}`);
+      const laneText: string = vehicle.lane === 0 ? '上车道' : '下车道';
+      button.setAttribute('aria-label', `第 ${vehicle.order} 辆，${laneText}，${vehicle.label}，${selectionText}`);
 
-      // 编号徽章始终展示连续队列序号，帮助儿童逐辆点数。
+      // 编号徽章保留车辆的全局交替序号，帮助儿童按 1、2、3…逐辆点数。
       const orderBadge: HTMLElement | null = button.querySelector<HTMLElement>('.vehicle-order');
       if (orderBadge) {
-        orderBadge.textContent = String(index + 1);
+        orderBadge.textContent = String(vehicle.order);
       }
     });
   }
@@ -517,11 +560,13 @@ export class TrafficGame {
           class="vehicle no-transition"
           type="button"
           data-vehicle-id="${vehicle.id}"
+          data-lane="${vehicle.lane}"
+          data-order="${vehicle.order}"
           aria-pressed="false"
           aria-label="${vehicle.label}"
         >
           <span class="vehicle-inner">
-            <span class="vehicle-order">1</span>
+            <span class="vehicle-order">${vehicle.order}</span>
             ${vehicleSvg(vehicle)}
           </span>
         </button>
@@ -536,25 +581,42 @@ export class TrafficGame {
   }
 
   /**
-   * 根据场景实际宽度计算车辆尺寸和连续队列间距。
-   * @returns 首车横坐标、车辆宽度、队列间距和场景宽度。
+   * 根据场景实际宽度计算车辆尺寸、同车道间距和上下车道间距。
+   * @returns 双车道布局共用参数。
    */
-  private getLayoutMetrics(): { firstX: number; carWidth: number; slot: number; sceneWidth: number } {
+  private getLayoutMetrics(): LayoutMetrics {
     // 停止线的 offsetLeft 以道路区域为定位父节点，与车辆图层保持同一坐标系。
     const lineEndX: number = this.ui.stopLine.offsetLeft + this.ui.stopLine.offsetWidth;
     const sceneWidth: number = this.ui.scene.clientWidth;
-    // 小屏缩小停止线后的起始间距和右侧留白，为十辆车腾出更多横向空间。
+    // 小屏缩小停止线后的起始间距和右侧留白，为每队六辆车腾出更多横向空间。
     const firstX: number = lineEndX + (sceneWidth < 520 ? 8 : 14);
     const rightPadding: number = sceneWidth < 720 ? 8 : 14;
     const availableWidth: number = Math.max(120, sceneWidth - firstX - rightPadding);
 
-    // 车辆宽度随场景缩放；小屏允许较多重叠，但十辆车的完整队列仍全部留在一屏内。
-    const carWidth: number = Math.min(116, Math.max(44, availableWidth / 8.4));
-    const gapCount: number = Math.max(1, this.vehicles.length - 1);
-    // 间距下限只用于防止数值异常；正常窄屏按实际宽度计算，不能用固定 24px 把第 10 辆推出画面。
+    // 每队只有六辆车，因此车辆可以比原来的十车单排布局更大。
+    const carWidth: number = Math.min(132, Math.max(48, availableWidth / 5.4));
+    const gapCount: number = CARS_PER_LANE - 1;
+    // 按实际可用宽度计算间距，保证每条车道的第六辆车也完整留在场景内。
     const slot: number = Math.max(8, (availableWidth - carWidth) / gapCount);
+    // 车道高度随车宽增长，并为顶部序号徽章和选中上浮预留空间。
+    const laneStep: number = Math.max(58, carWidth * 0.76);
 
-    return { firstX, carWidth, slot, sceneWidth };
+    return { firstX, carWidth, slot, laneStep, sceneWidth };
+  }
+
+  /**
+   * 按当前数组顺序统计每辆车在所属车道内的位置。
+   * @returns 车辆唯一编号到车道内下标的映射。
+   */
+  private getLanePositionMap(): Map<number, number> {
+    // 两个计数器分别对应上、下车道，遇到车辆时依次递增。
+    const laneIndexes: [number, number] = [0, 0];
+    const positions: Map<number, number> = new Map<number, number>();
+    this.vehicles.forEach((vehicle: Vehicle) => {
+      positions.set(vehicle.id, laneIndexes[vehicle.lane]);
+      laneIndexes[vehicle.lane] += 1;
+    });
+    return positions;
   }
 
   /**
@@ -563,17 +625,23 @@ export class TrafficGame {
    */
   private layoutVehicles(animate: boolean): void {
     // 一次读取布局参数，避免逐辆车读取造成反复重排。
-    const metrics: { firstX: number; carWidth: number; slot: number; sceneWidth: number } =
+    const metrics: LayoutMetrics =
       this.getLayoutMetrics();
 
-    this.vehicles.forEach((vehicle: Vehicle, index: number) => {
+    // 将车道间距传给 CSS，使路面、停止线和反馈条同步适配双车道。
+    this.ui.scene.style.setProperty('--lane-step', `${metrics.laneStep}px`);
+    const lanePositions: Map<number, number> = this.getLanePositionMap();
+
+    this.vehicles.forEach((vehicle: Vehicle) => {
       // 已出发车辆由 --travel 控制，不再覆盖其离开时的位移。
       if (vehicle.status === 'leaving' || vehicle.status === 'passed') {
         return;
       }
 
-      // 数组下标直接对应停止线后的队列位置。
-      const x: number = metrics.firstX + index * metrics.slot;
+      // 横坐标取所属车道内的位置，纵坐标只由上/下车道决定。
+      const laneIndex: number = lanePositions.get(vehicle.id) ?? 0;
+      const x: number = metrics.firstX + laneIndex * metrics.slot;
+      const y: number = -vehicle.lane * metrics.laneStep;
       this.vehiclePositions.set(vehicle.id, x);
 
       const button: HTMLButtonElement | null = this.getVehicleButton(vehicle.id);
@@ -584,7 +652,8 @@ export class TrafficGame {
       button.style.width = `${metrics.carWidth}px`;
       button.style.setProperty('--car-width', `${metrics.carWidth}px`);
       button.style.setProperty('--x', `${x}px`);
-      button.style.zIndex = String(index + 1);
+      button.style.setProperty('--y', `${y}px`);
+      button.style.zIndex = String(10 + vehicle.lane * 10 + laneIndex);
       button.classList.toggle('no-transition', !animate);
     });
   }
@@ -606,8 +675,8 @@ export class TrafficGame {
    */
   private animateQueueReflow(previousPositions: Map<number, number>): void {
     // 先把所有车辆放回补位前的位置，新车则从右侧画布外进入。
-    const metrics: { firstX: number; carWidth: number; slot: number; sceneWidth: number } =
-      this.getLayoutMetrics();
+    const metrics: LayoutMetrics = this.getLayoutMetrics();
+    const lanePositions: Map<number, number> = this.getLanePositionMap();
 
     this.vehicles.forEach((vehicle: Vehicle) => {
       const button: HTMLButtonElement | null = this.getVehicleButton(vehicle.id);
@@ -622,15 +691,16 @@ export class TrafficGame {
     // 强制浏览器记录起始位置，再在下一帧切换到目标位置以产生过渡。
     void this.ui.vehicleLayer.offsetWidth;
     window.requestAnimationFrame(() => {
-      this.vehicles.forEach((vehicle: Vehicle, index: number) => {
+      this.vehicles.forEach((vehicle: Vehicle) => {
         const button: HTMLButtonElement | null = this.getVehicleButton(vehicle.id);
         if (!button || !button.isConnected) {
           return;
         }
-        const targetX: number = metrics.firstX + index * metrics.slot;
+        const laneIndex: number = lanePositions.get(vehicle.id) ?? 0;
+        const targetX: number = metrics.firstX + laneIndex * metrics.slot;
         button.classList.remove('no-transition');
         button.style.setProperty('--x', `${targetX}px`);
-        button.style.zIndex = String(index + 1);
+        button.style.zIndex = String(10 + vehicle.lane * 10 + laneIndex);
         this.vehiclePositions.set(vehicle.id, targetX);
       });
     });
@@ -872,11 +942,9 @@ export class TrafficGame {
       // 少选/多选光晕保留到反馈计时结束，不在这里提前清除。
     });
 
-    // 从车队尾部补充到固定展示数量，理论上可以无限循环生成新车。
-    while (this.vehicles.length < QUEUE_SIZE) {
-      this.vehicles.push(createVehicle(this.nextVehicleId));
-      this.nextVehicleId += 1;
-    }
+    // 每条车道独立补充到六辆，理论上可以无限循环生成新车；
+    // 黄灯补位期间保留车辆原来的全局编号，下一轮红灯开始时再统一重排为 1–12。
+    this.fillVehicleLanes();
 
     // 重建按钮后，从旧位置平滑过渡到新位置。
     this.renderVehicleButtons();

@@ -5,24 +5,24 @@
   bottom: 0;
   left: 0;
   z-index: 4;
-  height: 184px;
+  height: 224px;
 }
 
-/* 类名：road-surface；目标元素：灰色路面底板；功效：用暖灰色块和顶部细边模拟平坦道路。 */
+/* 类名：road-surface；目标元素：双车道灰色路面底板；功效：用随车道间距变化的高度容纳上下两列车队。 */
 .road-surface {
   position: absolute;
   right: 0;
   bottom: 22px;
   left: 0;
-  height: 100px;
+  height: calc(var(--lane-step, 92px) + 72px);
   border-top: 2px solid #c8c6bb;
   background: #dedbd0;
 }
 
-/* 类名：road-surface::after；目标元素：路面中央虚线；功效：使用重复线性渐变形成稀疏车道线，丰富道路语义。 */
+/* 类名：road-surface::after；目标元素：两条车道之间的中央虚线；功效：使用重复线性渐变明确分隔上下车队。 */
 .road-surface::after {
   position: absolute;
-  top: 48px;
+  top: 50%;
   right: 0;
   left: 0;
   height: 3px;
@@ -30,26 +30,38 @@
   content: '';
 }
 
-/* 类名：road-baseline；目标元素：车辆轮胎所在的道路基线；功效：用深墨细线锚定所有车辆，避免不同 SVG 看起来漂浮。 */
+/* 类名：road-baseline；目标元素：下方车道车辆轮胎所在的道路基线；功效：用深墨细线锚定车辆，避免 SVG 漂浮。 */
 .road-baseline {
   position: absolute;
   right: 10px;
   bottom: 41px;
-  left: 25%;
+  left: calc(13% + 10px);
   height: 3px;
   border-radius: 3px;
   background: rgba(23, 59, 79, 0.55);
   transform: rotate(-0.35deg);
 }
 
-/* 类名：stop-line；目标元素：最前方车辆左侧的停止线；功效：以白色粗竖线和深色描边明确连续选车的起点。 */
+/* 类名：road-baseline::before；目标元素：上方车道的第二条轮胎基线；功效：按 --lane-step 复制一条对齐基线，让两队车辆处于同一道路透视中。 */
+.road-baseline::before {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--lane-step, 92px) - 1px);
+  left: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(23, 59, 79, 0.55);
+  content: '';
+}
+
+/* 类名：stop-line；目标元素：两条车道最前方车辆共用的停止线；功效：用随车道高度延伸的白色粗竖线明确两队共同的连续选车起点。 */
 .stop-line {
   position: absolute;
   bottom: 37px;
   left: 13%;
   z-index: 3;
   width: 6px;
-  height: 108px;
+  height: calc(var(--lane-step, 92px) + 62px);
   border: 1.5px solid var(--ink);
   border-radius: 3px;
   background: #fffdf7;
@@ -83,7 +95,7 @@
   z-index: 5;
 }
 
-/* 类名：vehicle；目标元素：每一辆可点击的 SVG 车辆按钮；功效：通过 --x 控制队列位置，并提供无默认边框的触摸热区。 */
+/* 类名：vehicle；目标元素：两条车道中的可点击 SVG 车辆按钮；功效：通过 --x 控制同车道位置、--y 切换上下车道，并提供无默认边框的触摸热区。 */
 .vehicle {
   position: absolute;
   bottom: 34px;
@@ -96,7 +108,7 @@
   color: var(--ink);
   background: transparent;
   cursor: pointer;
-  transform: translate3d(var(--x, 0), 0, 0);
+  transform: translate3d(var(--x, 0), var(--y, 0), 0);
   transition: transform 1050ms cubic-bezier(0.22, 0.72, 0.24, 1);
   transform-origin: left bottom;
   will-change: transform;
@@ -251,9 +263,9 @@
   pointer-events: none;
 }
 
-/* 类名：vehicle.is-passing；目标元素：绿灯中正在向左通过停止线的车辆；功效：使用 --travel 平移到画面左侧之外，动画时长与发车间隔协调。 */
+/* 类名：vehicle.is-passing；目标元素：绿灯中正在向左通过停止线的车辆；功效：沿所属车道的 --y 高度向左驶出，避免穿过另一车道。 */
 .vehicle.is-passing {
-  transform: translate3d(var(--travel, -420px), 0, 0);
+  transform: translate3d(var(--travel, -420px), var(--y, 0), 0);
   transition: transform 820ms linear;
 }
 
@@ -293,7 +305,7 @@
   animation-delay: -1.75s;
 }
 
-/* 类名：vehicle:nth-child(8) .vehicle-svg；目标元素：第八辆车；功效：错开待机动画相位，避免十辆车同步浮动。 */
+/* 类名：vehicle:nth-child(8) .vehicle-svg；目标元素：第八辆车；功效：错开待机动画相位，避免车队同步浮动。 */
 .vehicle:nth-child(8) .vehicle-svg {
   animation-delay: -2.45s;
 }
@@ -303,9 +315,19 @@
   animation-delay: -1.15s;
 }
 
-/* 类名：vehicle:nth-child(10) .vehicle-svg；目标元素：第十辆车；功效：错开待机动画相位，覆盖一屏十辆车的完整队列。 */
+/* 类名：vehicle:nth-child(10) .vehicle-svg；目标元素：第十辆车；功效：错开待机动画相位，保持双车道车队节奏自然。 */
 .vehicle:nth-child(10) .vehicle-svg {
   animation-delay: -2.8s;
+}
+
+/* 类名：vehicle:nth-child(11) .vehicle-svg；目标元素：第十一辆车；功效：错开上车道末尾车辆的浮动相位。 */
+.vehicle:nth-child(11) .vehicle-svg {
+  animation-delay: -1.55s;
+}
+
+/* 类名：vehicle:nth-child(12) .vehicle-svg；目标元素：第十二辆车；功效：错开下车道末尾车辆的浮动相位。 */
+.vehicle:nth-child(12) .vehicle-svg {
+  animation-delay: -2.25s;
 }
 
 /* 类名：vehicle:not(.is-selected):not(.is-leaving) .vehicle-svg；目标元素：未选择且未出发的车辆；功效：施加极轻微上下浮动，模拟发动机待命。 */

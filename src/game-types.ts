@@ -12,6 +12,9 @@ export type VehicleKind =
   | 'police'
   | 'motorcycle';
 
+/** 车道编号：0 为上方车队，1 为下方车队。 */
+export type VehicleLane = 0 | 1;
+
 /** 信号灯阶段：红灯选车、绿灯放行、黄灯补位。 */
 export type LightPhase = 'red' | 'green' | 'yellow';
 
@@ -32,6 +35,10 @@ export interface Vehicle {
   kind: VehicleKind;
   /** 车辆中文名称，用于按钮无障碍标签。 */
   label: string;
+  /** 车辆所在车道；补位和窗口缩放时始终保持在同一队。 */
+  lane: VehicleLane;
+  /** 车身上的全局序号，按上下两队交替递增。 */
+  order: number;
   /** 从该类型专用色板中随机选出的车身颜色。 */
   bodyColor: string;
   /** 是否被玩家纳入从停止线开始的连续车队。 */

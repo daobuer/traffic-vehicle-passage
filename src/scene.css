@@ -430,10 +430,10 @@
   background: var(--sage);
 }
 
-/* 类名：feedback-toast；目标元素：场景底部结果反馈条；功效：默认隐藏，判定后展示正确、拥堵或闯红灯文案。 */
+/* 类名：feedback-toast；目标元素：双车道上方的结果反馈条；功效：按车道间距定位，判定时展示正确、拥堵或闯红灯文案且不遮挡车辆。 */
 .feedback-toast {
   position: absolute;
-  bottom: 188px;
+  bottom: calc(var(--lane-step, 92px) + 118px);
   left: 50%;
   z-index: 20;
   display: flex;
