@@ -73,6 +73,9 @@ export class TrafficAudio {
   /** 三个语音播放器实例，首次解锁时创建并复用。 */
   private readonly voicePlayers: Partial<Record<VoiceName, HTMLAudioElement>> = {};
 
+  /** 因页面进入后台而被主动暂停的语音，恢复前台时只继续播放这些语音。 */
+  private visibilityPausedVoices: VoiceName[] = [];
+
   /**
    * 在点击等用户手势中创建并恢复音频上下文，同时预解锁语音元素。
    */
@@ -131,6 +134,52 @@ export class TrafficAudio {
     }
 
     return this.enabled;
+  }
+
+  /** 页面进入后台时挂起合成音效并暂停正在播放的语音。 */
+  public pauseAll(): void {
+    // 记录真正处于播放状态的语音，避免恢复时从头播放未使用的播放器。
+    this.visibilityPausedVoices = [];
+    Object.keys(this.voicePlayers).forEach((key: string) => {
+      const voiceName: VoiceName = key as VoiceName;
+      const player: HTMLAudioElement | undefined = this.voicePlayers[voiceName];
+      if (player && !player.paused && !player.ended) {
+        player.pause();
+        this.visibilityPausedVoices.push(voiceName);
+      }
+    });
+
+    // 挂起 Web Audio 上下文，防止浏览器在后台继续播放引擎长音。
+    if (this.context && this.context.state === 'running') {
+      this.context.suspend().catch(() => undefined);
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.pause();
+    }
+  }
+
+  /** 页面回到前台时恢复音频上下文，并继续后台前未播完的语音。 */
+  public resumeAll(): void {
+    if (!this.enabled) {
+      return;
+    }
+
+    if (this.context && this.context.state === 'suspended') {
+      this.context.resume().catch(() => undefined);
+    }
+
+    // 仅恢复由 visibilitychange 暂停的语音，播放失败时静默降级，不影响游戏。
+    this.visibilityPausedVoices.forEach((voiceName: VoiceName) => {
+      const player: HTMLAudioElement | undefined = this.voicePlayers[voiceName];
+      if (player) {
+        player.play().catch(() => undefined);
+      }
+    });
+    this.visibilityPausedVoices = [];
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.resume();
+    }
   }
 
   /** 播放一次短促的选车确认声。 */

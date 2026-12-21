@@ -50,6 +50,17 @@ interface LayoutMetrics {
   sceneWidth: number;
 }
 
+/** 由游戏时钟驱动的一次性延时任务，页面隐藏时不会推进到期时间。 */
+interface ScheduledTask {
+  /** 任务唯一编号，便于调试和后续扩展取消能力。 */
+  id: number;
+  /** 任务应当执行时的游戏内累计毫秒数。 */
+  dueAt: number;
+  /** 到期后执行的具体游戏逻辑。 */
+  callback: () => void;
+}
+
+
 /** 游戏需要频繁访问的 DOM 节点集合。 */
 interface GameElements {
   /** 整个路口场景，同时作为车辆位置计算的宽度基准。 */
@@ -209,14 +220,32 @@ export class TrafficGame {
   /** 本次绿灯的总秒数；每轮开始时设置为与题牌车辆数相同。 */
   private greenSeconds: number = 0;
 
-  /** 当前阶段剩余整秒数。 */
+  /** 当前阶段剩余整秒数，仅用于更新 LED 数字。 */
   private remainingSeconds: number = RED_SECONDS;
 
-  /** 倒计时 interval 编号；尚未启动时为 null。 */
-  private countdownTimer: number | null = null;
+  /** 当前阶段剩余的精确毫秒数，恢复前台时从该值继续扣减。 */
+  private phaseRemainingMs: number = RED_SECONDS * 1000;
 
-  /** 所有一次性延时任务编号，重新开始时统一清理。 */
-  private readonly timeoutIds: number[] = [];
+  /** 游戏主循环的 interval 编号；重新开始时复用，避免产生多个计时循环。 */
+  private clockTimer: number | null = null;
+
+  /** 上一次游戏时钟 tick 的真实时间戳；暂停或刚恢复时为 null。 */
+  private lastClockTimestamp: number | null = null;
+
+  /** 仅在前台累计的游戏内毫秒数，所有车辆延时任务都以它为时间基准。 */
+  private gameClockMs: number = 0;
+
+  /** 等待执行的一次性任务列表，按到期时间排序。 */
+  private scheduledTasks: ScheduledTask[] = [];
+
+  /** 下一个延时任务的唯一编号。 */
+  private nextTaskId: number = 1;
+
+  /** 页面是否因进入后台而暂停；为 true 时冻结阶段倒计时和全部车辆任务。 */
+  private pagePaused: boolean = false;
+
+  /** 进入后台时正在播放的 CSS 动画与过渡，回到前台后逐一恢复。 */
+  private pausedAnimations: Animation[] = [];
 
   /** 当前已进行的轮次，从 1 开始。 */
   private round: number = 0;
@@ -254,6 +283,10 @@ export class TrafficGame {
     this.ui.soundButton.addEventListener('click', this.handleSoundClick);
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('orientationchange', this.handleResize);
+    // 监听页面前后台切换，在移动端 Safari 切换应用或标签页时冻结游戏。
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    this.pagePaused = document.hidden;
+    this.ui.scene.dataset.paused = String(this.pagePaused);
 
     // 启动全新游戏并生成第一批车辆。
     this.resetGame();
@@ -339,17 +372,48 @@ export class TrafficGame {
     });
   };
 
-  /** 清理旧任务并恢复初始比分，然后开始第一轮红灯。 */
-  private resetGame(): void {
-    // 停止旧倒计时，避免重新开始后出现两个计时循环。
-    if (this.countdownTimer !== null) {
-      window.clearInterval(this.countdownTimer);
-      this.countdownTimer = null;
+  /** 页面进入后台时冻结游戏，回到前台后从冻结时的进度继续。 */
+  private readonly handleVisibilityChange = (): void => {
+    // document.hidden 为 true 表示标签页或应用页面已不可见。
+    if (document.hidden) {
+      this.pagePaused = true;
+      this.lastClockTimestamp = null;
+      this.ui.scene.dataset.paused = 'true';
+      this.pauseVisualAnimations();
+      this.audio.pauseAll();
+      return;
     }
 
-    // 清除所有车辆出发、判定、补位和光晕延时任务。
-    this.timeoutIds.forEach((timeoutId: number) => window.clearTimeout(timeoutId));
-    this.timeoutIds.length = 0;
+    // 恢复时丢弃后台产生的时间差，避免倒计时和车辆任务一次性补跑。
+    this.pagePaused = false;
+    this.lastClockTimestamp = null;
+    this.ui.scene.dataset.paused = 'false';
+    this.resumeVisualAnimations();
+    this.audio.resumeAll();
+  };
+
+  /** 暂停当前车辆过渡、待机动画和题牌动画；不支持 Web Animations 时由 CSS 类兜底。 */
+  private pauseVisualAnimations(): void {
+    // 旧版 Safari 没有该方法时直接使用 CSS animation-play-state 兜底。
+    if (typeof document.getAnimations !== 'function') {
+      return;
+    }
+
+    // 只记录仍在运行的动画，避免恢复时重新播放已经结束的反馈效果。
+    this.pausedAnimations = document.getAnimations();
+    this.pausedAnimations.forEach((animation: Animation) => animation.pause());
+  }
+
+  /** 恢复进入后台前被主动暂停的全部视觉动画。 */
+  private resumeVisualAnimations(): void {
+    this.pausedAnimations.forEach((animation: Animation) => animation.play());
+    this.pausedAnimations = [];
+  }
+
+  /** 清理旧任务并恢复初始比分，然后开始第一轮红灯。 */
+  private resetGame(): void {
+    // 清空旧轮次的车辆出发、判定、补位和光晕任务。
+    this.scheduledTasks = [];
 
     // 重置全部内存成绩和轮次状态。
     this.round = 0;
@@ -593,13 +657,12 @@ export class TrafficGame {
     const rightPadding: number = sceneWidth < 720 ? 8 : 14;
     const availableWidth: number = Math.max(120, sceneWidth - firstX - rightPadding);
 
-    // 每队只有六辆车，因此车辆可以比原来的十车单排布局更大。
-    const carWidth: number = Math.min(132, Math.max(48, availableWidth / 5.4));
-    const gapCount: number = CARS_PER_LANE - 1;
-    // 按实际可用宽度计算间距，保证每条车道的第六辆车也完整留在场景内。
-    const slot: number = Math.max(8, (availableWidth - carWidth) / gapCount);
+    // 将可用宽度先均分为六个车位，再让车身只占车位的 70%，从数据上保证相邻按钮不重叠。
+    const slot: number = availableWidth / CARS_PER_LANE;
+    // 桌面端车身最大 104px；窄屏跟随车位缩小，为蓝色选框和光晕保留独立间隙。
+    const carWidth: number = Math.min(104, slot * 0.7);
     // 车道高度随车宽增长，并为顶部序号徽章和选中上浮预留空间。
-    const laneStep: number = Math.max(58, carWidth * 0.76);
+    const laneStep: number = Math.max(58, carWidth * 0.82);
 
     return { firstX, carWidth, slot, laneStep, sceneWidth };
   }
@@ -706,23 +769,49 @@ export class TrafficGame {
     });
   }
 
-  /** 启动每秒一次的阶段倒计时。 */
+  /** 启动游戏主循环，并按当前灯色的整秒数初始化精确剩余时间。 */
   private startCountdown(): void {
-    // 清理旧循环，确保任意时刻只有一个计时器。
-    if (this.countdownTimer !== null) {
-      window.clearInterval(this.countdownTimer);
+    // 每次切换灯色都重新获得完整的阶段时长，同时保留正在运行的主循环编号。
+    this.phaseRemainingMs = this.remainingSeconds * 1000;
+    this.lastClockTimestamp = null;
+
+    // 整个游戏只保留一个 100ms 循环；车辆出发等任务由游戏时钟统一调度。
+    if (this.clockTimer === null) {
+      this.clockTimer = window.setInterval(() => {
+        this.tickClock();
+      }, 100);
     }
-    this.countdownTimer = window.setInterval(() => {
-      this.tickCountdown();
-    }, 1000);
   }
 
-  /** 处理一秒倒计时结束，并在归零后切换到下一个灯色阶段。 */
-  private tickCountdown(): void {
-    // 大于 1 时只递减并刷新数字；显示 1 的下一秒切换阶段。
-    if (this.remainingSeconds > 1) {
-      this.remainingSeconds -= 1;
-      this.updateCountdown();
+  /** 推进前台游戏时钟、执行到期任务，并在灯色倒计时归零后切换阶段。 */
+  private tickClock(): void {
+    // 后台或刚恢复的那一帧只校准时间戳，绝不把后台耗时补算进游戏。
+    if (this.pagePaused || document.hidden) {
+      this.lastClockTimestamp = null;
+      return;
+    }
+
+    // 使用高精度时间计算真实经过的毫秒数，避免 setInterval 每秒漂移。
+    const now: number = window.performance.now();
+    if (this.lastClockTimestamp === null) {
+      this.lastClockTimestamp = now;
+      return;
+    }
+    const elapsedMs: number = Math.max(0, now - this.lastClockTimestamp);
+    this.lastClockTimestamp = now;
+    this.gameClockMs += elapsedMs;
+    this.phaseRemainingMs -= elapsedMs;
+
+    // 先执行本时刻到期的车辆出发、判定和补位任务，再处理灯色阶段切换。
+    this.runDueTasks();
+
+    // 剩余时间不足一秒时直接切换，不让 LED 在 0 停留一整拍。
+    if (this.phaseRemainingMs > 0) {
+      const nextSeconds: number = Math.ceil(this.phaseRemainingMs / 1000);
+      if (nextSeconds !== this.remainingSeconds) {
+        this.remainingSeconds = nextSeconds;
+        this.updateCountdown();
+      }
       return;
     }
 
@@ -732,6 +821,15 @@ export class TrafficGame {
       this.beginYellow();
     } else {
       this.startRound();
+    }
+  }
+
+  /** 按游戏内时间顺序执行所有已经到期的延时任务。 */
+  private runDueTasks(): void {
+    // 任务按 dueAt 升序排列，执行过程中新增的零延迟任务也会在同一轮被处理。
+    while (this.scheduledTasks.length > 0 && this.scheduledTasks[0].dueAt <= this.gameClockMs) {
+      const task: ScheduledTask = this.scheduledTasks.shift() as ScheduledTask;
+      task.callback();
     }
   }
 
@@ -1023,19 +1121,18 @@ export class TrafficGame {
   }
 
   /**
-   * 登记一个可在重新开始时统一取消的延时任务。
-   * @param callback 到时间后执行的函数。
-   * @param delay 延时毫秒数。
+   * 登记一个随游戏时钟暂停和恢复的延时任务。
+   * @param callback 到游戏内时间后执行的函数。
+   * @param delay 需要等待的游戏内毫秒数。
    */
   private later(callback: () => void, delay: number): void {
-    const timeoutId: number = window.setTimeout(() => {
-      // 执行后从任务表中移除，避免数组无限增长。
-      const index: number = this.timeoutIds.indexOf(timeoutId);
-      if (index >= 0) {
-        this.timeoutIds.splice(index, 1);
-      }
-      callback();
-    }, delay);
-    this.timeoutIds.push(timeoutId);
+    // 到期时间基于前台累计时钟，因此后台停留多久都不会让任务提前执行。
+    this.scheduledTasks.push({
+      id: this.nextTaskId,
+      dueAt: this.gameClockMs + Math.max(0, delay),
+      callback,
+    });
+    this.nextTaskId += 1;
+    this.scheduledTasks.sort((left: ScheduledTask, right: ScheduledTask) => left.dueAt - right.dueAt);
   }
 }

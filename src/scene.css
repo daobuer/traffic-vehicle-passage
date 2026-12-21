@@ -135,6 +135,13 @@
   isolation: isolate;
 }
 
+/* 类名：scene[data-paused="true"] 及其内部动画元素；目标元素：车辆浮动、题牌和阶段圆点；功效：不支持 Web Animations 的旧浏览器在后台也冻结所有 CSS 动画。 */
+.scene[data-paused="true"] *,
+.scene[data-paused="true"] *::before,
+.scene[data-paused="true"] *::after {
+  animation-play-state: paused !important;
+}
+
 /* 类名：scene::after；目标元素：场景顶部轻微纸张纹理；功效：用细点增加质感而不影响前景元素。 */
 .scene::after {
   position: absolute;
