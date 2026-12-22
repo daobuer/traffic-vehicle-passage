@@ -5,6 +5,27 @@ import { createVehicle, vehicleSvg } from './vehicles';
 /** 每条车道固定展示的车辆数，上下两队合计 12 辆；驶离后在黄灯阶段按车道补齐。 */
 const CARS_PER_LANE = 6;
 
+/** 同一车道相邻圆角选中框之间要求保留的净间距，单位为 CSS 像素。 */
+const FRAME_GAP_X = 10;
+
+/** 上下两条车道的圆角选中框之间要求保留的垂直净间距，单位为 CSS 像素。 */
+const FRAME_GAP_Y = 20;
+
+/** 选中框相对车身左右两侧的外扩距离，必须与 road.css 中的 left/right 保持一致。 */
+const FRAME_EXTENSION_X = 5;
+
+/** 选中框相对车辆顶部的向上外扩距离，必须与 road.css 中的 top 保持一致。 */
+const FRAME_TOP_EXTENSION = 6;
+
+/** 选中框相对车辆底部的内收距离，必须与 road.css 中的 bottom 保持一致。 */
+const FRAME_BOTTOM_INSET = 2;
+
+/** 车辆 SVG 的固有高宽比，用于由宽度计算实际车高和两车道垂直位置。 */
+const VEHICLE_SVG_HEIGHT_RATIO = 84 / 150;
+
+/** 宽屏下车身的最大宽度，避免六辆车在超大显示器上被拉得过长。 */
+const MAX_CAR_WIDTH = 128;
+
 /** 题牌允许出现的最大车辆数，同时也是绿灯的最长持续秒数。 */
 const MAX_TARGET = 10;
 
@@ -632,6 +653,7 @@ export class TrafficGame {
           <span class="vehicle-inner">
             <span class="vehicle-order">${vehicle.order}</span>
             ${vehicleSvg(vehicle)}
+            <span class="vehicle-frame" aria-hidden="true"></span>
           </span>
         </button>
       `;
@@ -652,17 +674,23 @@ export class TrafficGame {
     // 停止线的 offsetLeft 以道路区域为定位父节点，与车辆图层保持同一坐标系。
     const lineEndX: number = this.ui.stopLine.offsetLeft + this.ui.stopLine.offsetWidth;
     const sceneWidth: number = this.ui.scene.clientWidth;
-    // 小屏缩小停止线后的起始间距和右侧留白，为每队六辆车腾出更多横向空间。
-    const firstX: number = lineEndX + (sceneWidth < 520 ? 8 : 14);
+    // 小屏使用较小的起步间距和右侧留白，让六辆车在窄屏上也能适当放大。
+    const firstX: number = lineEndX + (sceneWidth < 520 ? 6 : 14);
     const rightPadding: number = sceneWidth < 720 ? 8 : 14;
     const availableWidth: number = Math.max(120, sceneWidth - firstX - rightPadding);
 
-    // 将可用宽度先均分为六个车位，再让车身只占车位的 70%，从数据上保证相邻按钮不重叠。
-    const slot: number = availableWidth / CARS_PER_LANE;
-    // 桌面端车身最大 104px；窄屏跟随车位缩小，为蓝色选框和光晕保留独立间隙。
-    const carWidth: number = Math.min(104, slot * 0.7);
-    // 车道高度随车宽增长，并为顶部序号徽章和选中上浮预留空间。
-    const laneStep: number = Math.max(58, carWidth * 0.82);
+    // 六个框体与五个横向净距共同分配可用宽度；框宽包含左右各 5px 的外扩。
+    const frameGapTotal: number = (CARS_PER_LANE - 1) * FRAME_GAP_X;
+    const fittedFrameWidth: number = (availableWidth - frameGapTotal) / CARS_PER_LANE;
+    const maxFrameWidth: number = MAX_CAR_WIDTH + FRAME_EXTENSION_X * 2;
+    const frameWidth: number = Math.min(maxFrameWidth, fittedFrameWidth);
+    const carWidth: number = Math.max(1, frameWidth - FRAME_EXTENSION_X * 2);
+
+    // 按钮间距 = 框宽 + 10px；由于相邻框各外扩 5px，最终框间净距恰好为 10px。
+    const slot: number = frameWidth + FRAME_GAP_X;
+    const svgHeight: number = carWidth * VEHICLE_SVG_HEIGHT_RATIO;
+    // 下框顶部位于车高 + 6px，上框底部位于车道间距 + 2px，因此这里让两者相差 20px。
+    const laneStep: number = svgHeight + FRAME_GAP_Y + FRAME_TOP_EXTENSION - FRAME_BOTTOM_INSET;
 
     return { firstX, carWidth, slot, laneStep, sceneWidth };
   }

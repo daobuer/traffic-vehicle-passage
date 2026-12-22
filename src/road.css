@@ -129,16 +129,17 @@
   transform-origin: center bottom;
 }
 
-/* 类名：vehicle-inner::after；目标元素：车辆外围圆角光晕；功效：默认透明，选中、少选或多选时通过边框和阴影显示不同语义。 */
-.vehicle-inner::after {
+/* 类名：vehicle-frame；目标元素：车辆外围的独立圆角矩形框；功效：默认透明，选中、少选或多选时显示对应描边和光晕；固定外扩尺寸供游戏精确计算横纵间距。 */
+.vehicle-frame {
   position: absolute;
-  top: 1%;
-  right: 1%;
-  bottom: 5%;
-  left: 1%;
+  top: -6px;
+  right: -5px;
+  bottom: 2px;
+  left: -5px;
+  z-index: 2;
+  box-sizing: border-box;
   border: 3px solid transparent;
-  border-radius: 20px;
-  content: '';
+  border-radius: 10px;
   pointer-events: none;
   transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
@@ -180,18 +181,18 @@
   transition: color 160ms ease, background-color 160ms ease;
 }
 
-/* 类名：vehicle.is-selected .vehicle-inner；目标元素：已加入连续车队的车辆；功效：整车上浮并显示蓝色选择描边。 */
+/* 类名：vehicle.is-selected .vehicle-inner；目标元素：已加入连续车队的车辆；功效：保持原位，仅通过圆角矩形蓝框反馈，避免缩小上下两队的框间距。 */
 .vehicle.is-selected .vehicle-inner {
-  transform: translateY(-5px);
+  transform: none;
 }
 
-/* 类名：vehicle:hover:not(:disabled):not(.is-selected) .vehicle-inner；目标元素：尚未选择且可点击的车辆；功效：悬停时整车上浮，提示可以选择，且不覆盖已选车辆的高度。 */
+/* 类名：vehicle:hover:not(:disabled):not(.is-selected) .vehicle-inner；目标元素：尚未选择且可点击的车辆；功效：悬停时保持车位稳定，不挤占相邻或上下车道的选中框。 */
 .vehicle:hover:not(:disabled):not(.is-selected) .vehicle-inner {
-  transform: translateY(-4px);
+  transform: none;
 }
 
-/* 类名：vehicle.is-selected .vehicle-inner::after；目标元素：已选车辆光晕层；功效：显示矢车菊蓝描边和淡蓝底色。 */
-.vehicle.is-selected .vehicle-inner::after {
+/* 类名：vehicle.is-selected .vehicle-frame；目标元素：已选车辆光晕层；功效：显示矢车菊蓝描边和淡蓝底色。 */
+.vehicle.is-selected .vehicle-frame {
   border-color: var(--blue);
   background: rgba(63, 127, 168, 0.055);
   box-shadow: 0 0 0 3px rgba(63, 127, 168, 0.12);
@@ -204,8 +205,8 @@
   background: var(--blue);
 }
 
-/* 类名：vehicle.is-short .vehicle-inner::after；目标元素：少选时标出的缺失位置车辆；功效：显示黄色光晕并持续脉冲 2 秒。 */
-.vehicle.is-short .vehicle-inner::after {
+/* 类名：vehicle.is-short .vehicle-frame；目标元素：少选时标出的缺失位置车辆；功效：显示黄色光晕并持续脉冲 2 秒。 */
+.vehicle.is-short .vehicle-frame {
   border-color: #e2ad32;
   background: rgba(239, 191, 88, 0.12);
   box-shadow: 0 0 0 5px rgba(239, 191, 88, 0.24), 0 0 20px rgba(239, 191, 88, 0.58);
@@ -218,8 +219,8 @@
   background: var(--yellow-soft);
 }
 
-/* 类名：vehicle.is-extra .vehicle-inner::after；目标元素：多选时多出的车辆；功效：显示红色光晕和警示脉冲，明确禁止通行。 */
-.vehicle.is-extra .vehicle-inner::after {
+/* 类名：vehicle.is-extra .vehicle-frame；目标元素：多选时多出的车辆；功效：显示红色光晕和警示脉冲，明确禁止通行。 */
+.vehicle.is-extra .vehicle-frame {
   border-color: var(--coral-dark);
   background: rgba(233, 111, 99, 0.12);
   box-shadow: 0 0 0 5px rgba(233, 111, 99, 0.22), 0 0 20px rgba(233, 111, 99, 0.55);
@@ -233,8 +234,8 @@
   background: var(--coral);
 }
 
-/* 类名：vehicle.is-correct .vehicle-inner::after；目标元素：数量正确时的车辆；功效：保留绿色成功反馈能力，不添加红色或黄色警示。 */
-.vehicle.is-correct .vehicle-inner::after {
+/* 类名：vehicle.is-correct .vehicle-frame；目标元素：数量正确时的车辆；功效：保留绿色成功反馈能力，不添加红色或黄色警示。 */
+.vehicle.is-correct .vehicle-frame {
   border-color: var(--sage-dark);
   box-shadow: 0 0 0 4px rgba(127, 167, 139, 0.18);
 }
@@ -251,8 +252,8 @@
   outline: none;
 }
 
-/* 类名：vehicle:focus-visible .vehicle-inner::after；目标元素：键盘聚焦车辆的光晕层；功效：使用黄色虚线感实线标出当前焦点。 */
-.vehicle:focus-visible .vehicle-inner::after {
+/* 类名：vehicle:focus-visible .vehicle-frame；目标元素：键盘聚焦车辆的光晕层；功效：使用黄色虚线感实线标出当前焦点。 */
+.vehicle:focus-visible .vehicle-frame {
   border-color: #f0c44f;
   box-shadow: 0 0 0 4px rgba(23, 59, 79, 0.22);
 }
