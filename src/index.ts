@@ -10,6 +10,10 @@ import './road.css';
 import './responsive.css';
 // 引入页面挂载与游戏初始化函数。
 import { initApp } from './main';
+// 引入底部上拉刷新手势初始化函数。
+import { initBottomPullRefresh } from './pull-refresh';
 
 // 启动红绿灯车辆通行数感训练游戏。
 initApp();
+// 启用页面底部继续上拉刷新，不介入游戏内部状态。
+initBottomPullRefresh();
