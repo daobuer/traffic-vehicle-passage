@@ -2,13 +2,26 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f2e7" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- 移动端视口：不允许用户缩放，用户需要选择合适的设备 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
     <meta
       name="description"
       content="车流小指挥是一款面向儿童的红绿灯数感训练游戏：观察题牌数量，从停止线开始连续选车，帮助车辆安全通过路口。"
     />
+    <!--
+      将WebApp添加到主屏幕后以全屏、无浏览器UI的方式运行，接近原生应用体验
+      apple-mobile-web-app-capable：设为yes时，iOS Safari会将WebApp视为独立应用启动
+      -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- Android Chrome 全屏 -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- status-bar-style：控制状态栏样式（default、black、black-translucent），需与页面背景协调 -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- 主题色 theme-color：Chrome、Edge等浏览器会将其用于地址栏背景色 主题色应与品牌主色一致，避免频繁更改 -->
+    <meta name="theme-color" content="#f4f0e5" />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/favicon.png" />
+    <!-- iOS设备专用，建议尺寸为180x180 -->
+    <link rel="apple-touch-icon" href="/src/assets/icon.png" />
     <title>车流小指挥 · 红绿灯数感训练</title>
   </head>
   <body>
