@@ -93,7 +93,21 @@ const APP_TEMPLATE: string = `
           </div>
           <div class="selection-dots" id="selection-dots" aria-hidden="true"></div>
           <p class="selection-hint" id="selection-hint">从 1 号开始，上下两队交替点选。</p>
-          <button class="clear-button" id="clear-button" type="button" disabled>清空重选</button>
+          <div class="selection-actions">
+            <button
+              class="number-toggle-button"
+              id="numbers-toggle"
+              type="button"
+              aria-pressed="true"
+              aria-label="隐藏车辆上方数字号牌"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M7 3L5.5 17M14.5 3L13 17M4 7h12M3 13h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <span id="numbers-toggle-text">隐藏号牌</span>
+            </button>
+            <button class="clear-button" id="clear-button" type="button" disabled>清空重选</button>
+          </div>
         </section>
 
         <section class="rules-list" aria-label="信号灯规则">

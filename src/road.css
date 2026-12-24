@@ -181,6 +181,12 @@
   transition: color 160ms ease, background-color 160ms ease;
 }
 
+/* 类名：vehicle-layer.numbers-hidden .vehicle-order；目标元素：号牌开关关闭后的全部车辆序号；功效：仅隐藏徽章内容并保留其布局尺寸，不改变车辆位置、触摸区域和选中框间距。 */
+.vehicle-layer.numbers-hidden .vehicle-order {
+  visibility: hidden;
+  opacity: 0;
+}
+
 /* 类名：vehicle.is-selected .vehicle-inner；目标元素：已加入连续车队的车辆；功效：保持原位，仅通过圆角矩形蓝框反馈，避免缩小上下两队的框间距。 */
 .vehicle.is-selected .vehicle-inner {
   transform: none;

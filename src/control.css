@@ -232,10 +232,47 @@
   line-height: 1.45;
 }
 
+/* 类名：selection-actions；目标元素：号牌开关与清空重选按钮的横向容器；功效：让两个辅助操作分居选择卡片底部两侧，窄屏也不挤压题牌数字。 */
+.selection-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 类名：number-toggle-button；目标元素：“隐藏/显示号牌”切换按钮；功效：以低视觉权重的蓝色文字和井号图标控制车辆序号显示，在各游戏阶段均可点击。 */
+.number-toggle-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin: 2px 0 0 -7px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--blue-dark);
+  background: transparent;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 类名：number-toggle-button svg；目标元素：号牌按钮中的井号图标；功效：用简洁序号符号补充文字含义，并与按钮文字垂直居中。 */
+.number-toggle-button svg {
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+}
+
+/* 类名：number-toggle-button:hover；目标元素：鼠标悬停时的号牌按钮；功效：显示浅蓝底，提示该操作可以点击。 */
+.number-toggle-button:hover {
+  background: #eaf2f6;
+}
+
 /* 类名：clear-button；目标元素：“清空重选”文字按钮；功效：提供低成本重置当前选择的操作，不占用主按钮视觉。 */
 .clear-button {
   min-height: 28px;
-  margin: 2px 0 0 -7px;
+  margin: 2px -7px 0 0;
   padding: 3px 7px;
   border: 0;
   border-radius: 7px;

@@ -108,6 +108,10 @@ interface GameElements {
   selectionHint: HTMLElement;
   /** 清空选择按钮。 */
   clearButton: HTMLButtonElement;
+  /** 显示或隐藏车辆上方数字号牌的切换按钮。 */
+  numbersToggleButton: HTMLButtonElement;
+  /** 号牌切换按钮中的动作文字。 */
+  numbersToggleText: HTMLElement;
   /** 红灯、绿灯、黄灯三个 SVG 灯体。 */
   lights: Record<LightPhase, SVGElement>;
   /** 信号灯旁的 LED 倒计时外框。 */
@@ -178,6 +182,8 @@ function collectElements(root: ParentNode): GameElements {
     selectionDots: requireElement<HTMLElement>(root, '#selection-dots'),
     selectionHint: requireElement<HTMLElement>(root, '#selection-hint'),
     clearButton: requireElement<HTMLButtonElement>(root, '#clear-button'),
+    numbersToggleButton: requireElement<HTMLButtonElement>(root, '#numbers-toggle'),
+    numbersToggleText: requireElement<HTMLElement>(root, '#numbers-toggle-text'),
     lights: {
       red: requireElement<SVGElement>(root, '[data-light="red"]'),
       yellow: requireElement<SVGElement>(root, '[data-light="yellow"]'),
@@ -286,6 +292,9 @@ export class TrafficGame {
   /** 当前是否有结果反馈条显示，避免阶段文案立即覆盖结果。 */
   private feedbackVisible: boolean = false;
 
+  /** 是否显示车辆上方的全局序号；默认显示，切换轮次时保留玩家选择。 */
+  private numbersVisible: boolean = true;
+
   /** 窗口尺寸变化对应的 requestAnimationFrame 编号。 */
   private resizeFrame: number | null = null;
 
@@ -300,8 +309,11 @@ export class TrafficGame {
     // 使用事件委托处理所有车辆按钮，补位后无需重新绑定监听器。
     this.ui.vehicleLayer.addEventListener('click', this.handleVehicleClick);
     this.ui.clearButton.addEventListener('click', this.handleClearClick);
+    this.ui.numbersToggleButton.addEventListener('click', this.handleNumbersToggleClick);
     this.ui.restartButton.addEventListener('click', this.handleRestartClick);
     this.ui.soundButton.addEventListener('click', this.handleSoundClick);
+    // iOS 12 的音频授权最好在 touchstart 同步调用栈中完成，不能只等待 click。
+    document.addEventListener('touchstart', this.handleFirstTouch, { passive: true, once: true });
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('orientationchange', this.handleResize);
     // 监听页面前后台切换，在移动端 Safari 切换应用或标签页时冻结游戏。
@@ -366,6 +378,25 @@ export class TrafficGame {
       this.applySelectionCount(0);
       this.audio.playClick();
     }
+  };
+
+  /** 首次触摸页面时尽早解锁音频；后续 click 中的重复调用会由音频管理器去重。 */
+  private readonly handleFirstTouch = (): void => {
+    this.audio.unlock();
+  };
+
+  /** 切换车辆数字号牌的可见性；只改变徽章透明度，不参与车位尺寸计算。 */
+  private readonly handleNumbersToggleClick = (): void => {
+    this.audio.unlock();
+    this.numbersVisible = !this.numbersVisible;
+    this.ui.vehicleLayer.classList.toggle('numbers-hidden', !this.numbersVisible);
+    this.ui.numbersToggleButton.setAttribute('aria-pressed', String(this.numbersVisible));
+    this.ui.numbersToggleButton.setAttribute(
+      'aria-label',
+      this.numbersVisible ? '隐藏车辆上方数字号牌' : '显示车辆上方数字号牌',
+    );
+    this.ui.numbersToggleText.textContent = this.numbersVisible ? '隐藏号牌' : '显示号牌';
+    this.audio.playClick();
   };
 
   /** 重新开始按钮：清空比分、计时、延时任务和车队。 */
@@ -729,10 +760,10 @@ export class TrafficGame {
         return;
       }
 
-      // 横坐标取所属车道内的位置，纵坐标只由上/下车道决定。
+      // 横坐标取所属车道内的位置；lane 0 为奇数号上车队，因此向上偏移一个车道间距。
       const laneIndex: number = lanePositions.get(vehicle.id) ?? 0;
       const x: number = metrics.firstX + laneIndex * metrics.slot;
-      const y: number = -vehicle.lane * metrics.laneStep;
+      const y: number = vehicle.lane === 0 ? -metrics.laneStep : 0;
       this.vehiclePositions.set(vehicle.id, x);
 
       const button: HTMLButtonElement | null = this.getVehicleButton(vehicle.id);

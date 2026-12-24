@@ -70,11 +70,23 @@ export class TrafficAudio {
   /** 全局声音开关，仅保存在当前页面内存中。 */
   private enabled: boolean = true;
 
-  /** 三个语音播放器实例，首次解锁时创建并复用。 */
-  private readonly voicePlayers: Partial<Record<VoiceName, HTMLAudioElement>> = {};
+  /** 唯一的语音播放器；iOS 12 对多个 audio 实例的手势激活更严格，复用一个实例更可靠。 */
+  private voicePlayer: HTMLAudioElement | null = null;
 
-  /** 因页面进入后台而被主动暂停的语音，恢复前台时只继续播放这些语音。 */
-  private visibilityPausedVoices: VoiceName[] = [];
+  /** 当前已设置到共享播放器的语音名称，避免重复赋值和中断加载。 */
+  private loadedVoice: VoiceName | null = null;
+
+  /** 因页面进入后台而被主动暂停的语音，恢复前台时重新加载并播放。 */
+  private visibilityPausedVoice: VoiceName | null = null;
+
+  /** 是否正在执行首次静音解锁，防止 touchstart 与 click 重复调用 play()。 */
+  private voicePriming: boolean = false;
+
+  /** 共享播放器是否已在用户手势中成功完成一次播放。 */
+  private voicePrimed: boolean = false;
+
+  /** 解锁尚未完成时收到的语音请求，解锁成功后只补播最后一条，避免语音叠加。 */
+  private queuedVoice: VoiceName | null = null;
 
   /**
    * 在点击等用户手势中创建并恢复音频上下文，同时预解锁语音元素。
@@ -105,8 +117,8 @@ export class TrafficAudio {
       this.context.resume().catch(() => undefined);
     }
 
-    // 创建并解锁三个 HTMLAudioElement，提高后续定时语音播放的兼容性。
-    this.ensureVoicePlayers();
+    // 创建并解锁唯一的 HTMLAudioElement，后续三种提示共用同一次手势授权。
+    this.primeVoicePlayer();
   }
 
   /**
@@ -116,15 +128,14 @@ export class TrafficAudio {
   public toggle(): boolean {
     this.enabled = !this.enabled;
 
-    // 关闭声音时立即停止正在播放的语音和系统朗读。
+    // 关闭声音时立即停止共享语音播放器和系统朗读。
     if (!this.enabled) {
-      Object.keys(this.voicePlayers).forEach((key: string) => {
-        const player: HTMLAudioElement | undefined = this.voicePlayers[key as VoiceName];
-        if (player) {
-          player.pause();
-          player.currentTime = 0;
-        }
-      });
+      if (this.voicePlayer) {
+        this.voicePlayer.pause();
+        this.voicePlayer.currentTime = 0;
+      }
+      this.queuedVoice = null;
+      this.visibilityPausedVoice = null;
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -138,16 +149,12 @@ export class TrafficAudio {
 
   /** 页面进入后台时挂起合成音效并暂停正在播放的语音。 */
   public pauseAll(): void {
-    // 记录真正处于播放状态的语音，避免恢复时从头播放未使用的播放器。
-    this.visibilityPausedVoices = [];
-    Object.keys(this.voicePlayers).forEach((key: string) => {
-      const voiceName: VoiceName = key as VoiceName;
-      const player: HTMLAudioElement | undefined = this.voicePlayers[voiceName];
-      if (player && !player.paused && !player.ended) {
-        player.pause();
-        this.visibilityPausedVoices.push(voiceName);
-      }
-    });
+    // 只记录共享播放器当前的语音，避免恢复时误播未使用的音频。
+    this.visibilityPausedVoice = null;
+    if (this.voicePlayer && this.loadedVoice && !this.voicePlayer.paused && !this.voicePlayer.ended) {
+      this.voicePlayer.pause();
+      this.visibilityPausedVoice = this.loadedVoice;
+    }
 
     // 挂起 Web Audio 上下文，防止浏览器在后台继续播放引擎长音。
     if (this.context && this.context.state === 'running') {
@@ -168,14 +175,12 @@ export class TrafficAudio {
       this.context.resume().catch(() => undefined);
     }
 
-    // 仅恢复由 visibilitychange 暂停的语音，播放失败时静默降级，不影响游戏。
-    this.visibilityPausedVoices.forEach((voiceName: VoiceName) => {
-      const player: HTMLAudioElement | undefined = this.voicePlayers[voiceName];
-      if (player) {
-        player.play().catch(() => undefined);
-      }
-    });
-    this.visibilityPausedVoices = [];
+    // iOS 12 后台恢复后直接 play() 可能无声，重新 load 并等待可播放后再继续提示。
+    const resumeVoice: VoiceName | null = this.visibilityPausedVoice;
+    this.visibilityPausedVoice = null;
+    if (resumeVoice) {
+      this.reloadAndPlayVoice(resumeVoice);
+    }
 
     if ('speechSynthesis' in window) {
       window.speechSynthesis.resume();
@@ -243,69 +248,277 @@ export class TrafficAudio {
    * @param voiceName 提示名称。
    */
   public playVoice(voiceName: VoiceName): void {
-    // 静音时不播报。
+    // 静音时不播报；若提示音即将开始时页面已隐藏，则留给恢复前台后处理。
     if (!this.enabled) {
       return;
     }
+    if (document.hidden) {
+      this.visibilityPausedVoice = voiceName;
+      return;
+    }
 
-    // 确保播放器已经在用户手势中创建。
-    this.ensureVoicePlayers();
-    const player: HTMLAudioElement | undefined = this.voicePlayers[voiceName];
+    // 首次静音解锁尚未完成时先记住最后一条提示，避免抢跑导致静音或加载中断。
+    if (this.voicePriming) {
+      this.queuedVoice = voiceName;
+      return;
+    }
+
+    const player: HTMLAudioElement | null = this.ensureVoicePlayer();
     if (!player) {
       return;
     }
 
-    try {
-      // 每次重播前回到开头，保证连续两轮提示也能完整播放。
-      player.currentTime = 0;
-    } catch {
-      // 媒体尚未加载完成时重置时间可能抛错，忽略并继续播放。
+    // 切换提示音时先加载新音源，等 canplaythrough 后再播放，避免 load 与 play 竞争。
+    if (this.loadedVoice !== voiceName) {
+      this.prepareAndPlayVoice(voiceName);
+      return;
     }
 
-    // 播放静态 MP3；只有真实播放失败时才进入系统语音兜底。
-    const playResult: Promise<void> = player.play();
-    if (playResult && typeof playResult.catch === 'function') {
-      playResult.catch(() => {
-        this.speakFallback(VOICE_DEFINITIONS[voiceName].text);
-      });
+    try {
+      // 同一音源重播前回到开头，保证连续两轮提示也能完整播放。
+      player.currentTime = 0;
+    } catch {
+      // 媒体尚未加载完成时重置时间可能抛错，交给后续加载流程处理。
+    }
+    this.tryPlayVoice(voiceName, true);
+  }
+
+  /**
+   * 取得指定语音的完整静态地址。
+   * @param voiceName 提示名称。
+   * @returns 包含 Vite BASE_URL 的音频地址。
+   */
+  private getVoiceUrl(voiceName: VoiceName): string {
+    // BASE_URL 默认为 './'，可兼容当前域名和子目录部署。
+    return `${import.meta.env.BASE_URL}${VOICE_DEFINITIONS[voiceName].src}`;
+  }
+
+  /** 创建唯一的语音元素；不同提示通过修改 src 复用同一个 iOS 播放授权。 */
+  private ensureVoicePlayer(): HTMLAudioElement | null {
+    // 已创建时直接返回，保证整个页面只有一个语音实例。
+    if (this.voicePlayer) {
+      return this.voicePlayer;
+    }
+
+    try {
+      const player: HTMLAudioElement = document.createElement('audio');
+      player.preload = 'auto';
+      player.volume = 0.92;
+      player.setAttribute('playsinline', '');
+      this.voicePlayer = player;
+      this.loadedVoice = null;
+      return player;
+    } catch {
+      // 极端隐私模式下可能无法创建媒体元素；调用方会使用系统语音兜底。
+      return null;
     }
   }
 
-  /** 创建并静音播放三个语音文件，以解除移动浏览器对后续播放的限制。 */
-  private ensureVoicePlayers(): void {
-    // 基于 Vite 的 BASE_URL 生成静态资源地址，兼容部署在子目录的情况。
-    const baseUrl: string = import.meta.env.BASE_URL;
+  /** 在首次用户手势中静音播放共享元素，成功后立即暂停并保留播放授权。 */
+  private primeVoicePlayer(): void {
+    // 已成功、正在解锁或关闭声音时不重复调用 play()。
+    if (this.voicePrimed || this.voicePriming || !this.enabled) {
+      return;
+    }
 
-    (Object.keys(VOICE_DEFINITIONS) as VoiceName[]).forEach((name: VoiceName) => {
-      // 已创建的播放器直接复用。
-      if (this.voicePlayers[name]) {
+    const player: HTMLAudioElement | null = this.ensureVoicePlayer();
+    if (!player) {
+      return;
+    }
+
+    // 首次先加载“发生拥堵”，后续可在同一元素上切换为另外两个文件。
+    if (!this.loadedVoice) {
+      this.loadedVoice = 'congestion';
+      player.src = this.getVoiceUrl('congestion');
+    }
+
+    this.voicePriming = true;
+    player.muted = true;
+    let settled: boolean = false;
+    // 某些旧浏览器可能既不触发 playing，也不明确拒绝 Promise，用超时解除等待状态。
+    let primeTimeoutId: number = 0;
+
+    // 无论 play() 返回 Promise 还是旧版 Safari 的 undefined，都在真正开始播放后结束解锁。
+    const finishPriming = (): void => {
+      if (settled) {
         return;
       }
-
-      // 创建预加载播放器，并设置中文语音对应的 MP3 地址。
-      const player: HTMLAudioElement = new Audio(`${baseUrl}${VOICE_DEFINITIONS[name].src}`);
-      player.preload = 'auto';
-      player.volume = 0.92;
-      this.voicePlayers[name] = player;
-
-      // 首次解锁时静音播放后立即暂停，不向用户发出额外声音。
-      player.muted = true;
-      const unlockResult: Promise<void> = player.play();
-      if (unlockResult && typeof unlockResult.then === 'function') {
-        unlockResult
-          .then(() => {
-            player.pause();
-            player.currentTime = 0;
-            player.muted = false;
-          })
-          .catch(() => {
-            // 解锁失败时恢复非静音，后续真正播放仍会再次尝试。
-            player.muted = false;
-          });
-      } else {
-        player.muted = false;
+      settled = true;
+      window.clearTimeout(primeTimeoutId);
+      player.removeEventListener('playing', finishPriming);
+      player.pause();
+      try {
+        player.currentTime = 0;
+      } catch {
+        // 重置到开头失败不影响本次播放授权，下一次 play 仍会正常加载。
       }
-    });
+      player.muted = false;
+      this.voicePriming = false;
+      this.voicePrimed = true;
+
+      // 如果解锁期间已有反馈到达，则补播最后一条语音。
+      const queued: VoiceName | null = this.queuedVoice;
+      this.queuedVoice = null;
+      if (queued) {
+        this.playVoice(queued);
+      }
+    };
+
+    // 播放失败时恢复状态，下一次 touchstart/click 仍可重新尝试激活。
+    const failPriming = (): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      window.clearTimeout(primeTimeoutId);
+      player.removeEventListener('playing', finishPriming);
+      // 超时或拒绝后主动暂停，避免延迟启动的静音音源在稍后突然出声。
+      player.pause();
+      player.muted = false;
+      this.voicePriming = false;
+      this.voicePrimed = false;
+      const queued: VoiceName | null = this.queuedVoice;
+      this.queuedVoice = null;
+      if (queued) {
+        this.speakFallback(VOICE_DEFINITIONS[queued].text);
+      }
+    };
+
+    player.addEventListener('playing', finishPriming, { once: true });
+    primeTimeoutId = window.setTimeout(failPriming, 4000);
+    try {
+      player.load();
+      const playResult: Promise<void> | undefined = player.play();
+      if (playResult && typeof playResult.then === 'function') {
+        playResult.then(finishPriming).catch(failPriming);
+      }
+    } catch {
+      failPriming();
+    }
+  }
+
+  /**
+   * 加载指定音源，并在 canplaythrough 后开始播放。
+   * @param voiceName 准备播放的提示名称。
+   */
+  private prepareAndPlayVoice(voiceName: VoiceName): void {
+    const player: HTMLAudioElement | null = this.ensureVoicePlayer();
+    if (!player) {
+      this.speakFallback(VOICE_DEFINITIONS[voiceName].text);
+      return;
+    }
+
+    let settled: boolean = false;
+    const cleanup = (): void => {
+      player.removeEventListener('canplaythrough', handleReady);
+      player.removeEventListener('error', handleError);
+      window.clearTimeout(timeoutId);
+    };
+
+    // 媒体可以完整播放后再重置进度并启动，避免 iOS 12 的加载/播放竞争。
+    const handleReady = (): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      if (this.loadedVoice !== voiceName || !this.enabled) {
+        return;
+      }
+      // 加载完成时若页面已经隐藏，不启动声音，仅记录待恢复的提示。
+      if (document.hidden) {
+        this.visibilityPausedVoice = voiceName;
+        return;
+      }
+      try {
+        player.currentTime = 0;
+      } catch {
+        // 若此时仍无法定位到开头，直接从当前位置播放即可。
+      }
+      this.tryPlayVoice(voiceName, false);
+    };
+
+    // 解码或网络失败时改用系统中文朗读，不阻断游戏判定。
+    const handleError = (): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      if (this.enabled && !document.hidden) {
+        this.speakFallback(VOICE_DEFINITIONS[voiceName].text);
+      }
+    };
+
+    // 弱网下避免提示永远等待，4 秒后进入系统语音兜底。
+    const timeoutId: number = window.setTimeout(() => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      if (this.enabled && !document.hidden) {
+        this.speakFallback(VOICE_DEFINITIONS[voiceName].text);
+      }
+    }, 4000);
+
+    player.addEventListener('canplaythrough', handleReady);
+    player.addEventListener('error', handleError);
+    this.loadedVoice = voiceName;
+    player.src = this.getVoiceUrl(voiceName);
+    player.load();
+  }
+
+  /**
+   * 尝试播放当前已加载的语音，并识别 iOS 12 常见的 AbortError。
+   * @param voiceName 当前提示名称。
+   * @param allowPrepareOnAbort 是否允许在加载中断时重新等待 canplaythrough。
+   */
+  private tryPlayVoice(voiceName: VoiceName, allowPrepareOnAbort: boolean): void {
+    // 异步加载结束后用户可能已经静音或切到后台，此时不再启动播放。
+    if (!this.enabled || document.hidden) {
+      if (document.hidden) {
+        this.visibilityPausedVoice = voiceName;
+      }
+      return;
+    }
+
+    const player: HTMLAudioElement | null = this.voicePlayer;
+    if (!player) {
+      this.speakFallback(VOICE_DEFINITIONS[voiceName].text);
+      return;
+    }
+
+    try {
+      const playResult: Promise<void> | undefined = player.play();
+      if (playResult && typeof playResult.catch === 'function') {
+        playResult.catch((error: unknown) => {
+          // 静音或后台导致的中断不需要系统朗读兜底。
+          if (!this.enabled || document.hidden) {
+            return;
+          }
+          // load 与 play 竞争造成的中断可重新加载；权限或解码错误直接使用朗读兜底。
+          if (allowPrepareOnAbort && error instanceof DOMException && error.name === 'AbortError') {
+            this.prepareAndPlayVoice(voiceName);
+            return;
+          }
+          this.speakFallback(VOICE_DEFINITIONS[voiceName].text);
+        });
+      }
+    } catch {
+      this.speakFallback(VOICE_DEFINITIONS[voiceName].text);
+    }
+  }
+
+  /**
+   * 从后台恢复时强制重新加载当前提示，规避 iOS 12 直接 play() 无声的问题。
+   * @param voiceName 后台暂停前的提示名称。
+   */
+  private reloadAndPlayVoice(voiceName: VoiceName): void {
+    if (!this.enabled) {
+      return;
+    }
+    this.prepareAndPlayVoice(voiceName);
   }
 
   /**
@@ -392,8 +605,8 @@ export class TrafficAudio {
    * @param text 需要朗读的中文提示。
    */
   private speakFallback(text: string): void {
-    // 仅在浏览器支持语音合成时执行。
-    if (!('speechSynthesis' in window)) {
+    // 静音、后台或不支持语音合成时不发起系统朗读。
+    if (!this.enabled || document.hidden || !('speechSynthesis' in window)) {
       return;
     }
 
